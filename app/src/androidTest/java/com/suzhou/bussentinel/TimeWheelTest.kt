@@ -11,6 +11,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suzhou.bussentinel.data.local.SubscriptionEntity
 import com.suzhou.bussentinel.ui.MainActivity
+import com.suzhou.bussentinel.domain.logic.withAutomaticName
+import com.suzhou.bussentinel.graph
+import kotlinx.coroutines.runBlocking
 import com.suzhou.bussentinel.ui.MainViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -44,6 +47,80 @@ class TimeWheelTest {
             vm.edit(SubscriptionEntity(stationName = "测试", routeName = "814路"))
         }
         ui.waitForIdle()
+    }
+
+    private fun selectHours(begin: Int, end: Int, confirm: Boolean = true) {
+        ui.onNodeWithText("开始时间").performScrollTo().performClick()
+        set("小时", begin)
+        ui.onNodeWithText("结束").performClick()
+        set("小时", end)
+        ui.onNodeWithText(if (confirm) "确定" else "取消").performClick()
+        ui.onNodeWithContentDescription("小时").assertDoesNotExist()
+    }
+
+    private fun nameIs(name: String, automatic: Boolean) {
+        ui.onNode(hasSetTextAction()).assertTextContains(name)
+        val toggle = ui.onNodeWithText("按开始时间命名")
+        if (automatic) toggle.assertIsOn() else toggle.assertIsOff()
+        ui.runOnIdle {
+            assertEquals(name, vm.draft.name)
+            assertEquals(automatic, vm.draft.nameFollowsTime)
+        }
+    }
+
+    @Test fun automaticNameFollowsOnlyConfirmedStartAndTypingTakesPriority() {
+        ui.runOnIdle { vm.edit(vm.draft.withAutomaticName(true)) }
+        nameIs("上班", true)
+        selectHours(17, 18, confirm = false)
+        nameIs("上班", true)
+        editorTimes(470, 510)
+        selectHours(17, 18)
+        nameIs("下班", true)
+        ui.onNode(hasSetTextAction()).performTextReplacement("去接孩子")
+        nameIs("去接孩子", false)
+        selectHours(8, 9)
+        nameIs("去接孩子", false)
+        ui.onNodeWithText("按开始时间命名").performScrollTo().performClick()
+        nameIs("上班", true)
+        selectHours(12, 13)
+        nameIs("午间出行", true)
+    }
+
+    @Test fun savedNamesRememberWhetherTheUserOrTimeChoseThem() {
+        val app = ui.activity.graph
+        val rule = SubscriptionEntity(stationId = "test", stationName = "星海广场",
+            routeId = "12", routeName = "12路", segmentId = "12-0", isEnabled = false)
+            .withAutomaticName(true)
+        val id = runBlocking { app.dao.upsert(rule) }
+        try {
+            fun open() {
+                val saved = runBlocking { requireNotNull(app.dao.get(id)) }
+                ui.runOnIdle { vm.edit(saved) }
+                ui.waitForIdle()
+            }
+            fun save() {
+                ui.onNodeWithText("保存").performClick()
+                ui.waitUntil(8_000) { ui.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
+                ui.waitForIdle()
+            }
+            open()
+            selectHours(17, 18)
+            save()
+            open()
+            nameIs("下班", true)
+            ui.onNode(hasSetTextAction()).performTextReplacement("夜校")
+            save()
+            open()
+            nameIs("夜校", false)
+            selectHours(7, 8)
+            save()
+            open()
+            nameIs("夜校", false)
+            editorTimes(470, 510)
+            android.util.Log.i("BusAcceptance", "Saved automatic and manual names survived time changes and Room reload.")
+        } finally {
+            runBlocking { app.repository.delete(id) }
+        }
     }
 
     @Test fun scrollInBothDirectionsSwitchEndpointAndCancel() {

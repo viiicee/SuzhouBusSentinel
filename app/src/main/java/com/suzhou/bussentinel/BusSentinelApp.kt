@@ -32,7 +32,7 @@ class AppContainer(private val app: Application) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val db by lazy {
         Room.databaseBuilder(app, AppDatabase::class.java, "sentinel.db")
-            .addMigrations(AppDatabase.MIGRATION_1_2).build()
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3).build()
     }
     val dao get() = db.dao()
     val prefs = UserPrefsStore(app)

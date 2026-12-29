@@ -23,6 +23,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.suzhou.bussentinel.domain.logic.suggestedName
+import com.suzhou.bussentinel.domain.logic.withAutomaticName
+import com.suzhou.bussentinel.domain.logic.withMonitoringWindow
+import com.suzhou.bussentinel.domain.logic.withTypedName
 import com.suzhou.bussentinel.domain.model.*
 import com.suzhou.bussentinel.ui.MainViewModel
 import com.suzhou.bussentinel.ui.theme.Numerals
@@ -113,11 +117,17 @@ fun SubscriptionEditorScreen(vm: MainViewModel, islandEnabled: Boolean) {
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             SurfaceCard {
                 OutlinedTextField(value = draft.name,
-                    onValueChange = { if (it.codePointCount(0, it.length) <= 16) vm.updateDraft(draft.copy(name = it)) },
+                    onValueChange = { vm.updateDraft(vm.draft.withTypedName(it)) },
                     label = { Text("订阅名称") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.medium, isError = draft.name.isBlank(),
                     suffix = { Hint("${draft.name.codePointCount(0, draft.name.length)}/16") })
-                Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                SwitchLine("按开始时间命名", draft.nameFollowsTime, { enabled ->
+                    focus.clearFocus()
+                    vm.updateDraft(vm.draft.withAutomaticName(enabled))
+                }, if (draft.nameFollowsTime) "可直接改名，改后将保留你的名称"
+                   else "开启后将填入「${suggestedName(draft.startTimeMinute)}」")
+                HorizontalDivider(Modifier.padding(bottom = 12.dp, top = 6.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("${draft.shortRoute} · ${draft.stationName}", style = MaterialTheme.typography.titleMedium)
                         val target = listOf(draft.stationRoadHint,
@@ -243,11 +253,11 @@ fun SubscriptionEditorScreen(vm: MainViewModel, islandEnabled: Boolean) {
     clockEnd?.let { end ->
         MonitorTimeSheet(draft.startTimeMinute, draft.endTimeMinute, end,
             dismiss = { clockEnd = null }) { startMinute, endMinute ->
-            vm.updateDraft(draft.copy(startTimeMinute = startMinute, endTimeMinute = endMinute))
+            vm.updateDraft(vm.draft.withMonitoringWindow(startMinute, endMinute))
             clockEnd = null
         }
     }
-    if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false },
+    if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, modifier = Modifier.privateInOverview(),
         title = { Text("删除「${draft.name}」？") },
         text = { Text("将停止这条订阅的监控，并取消后续闹钟。") },
         confirmButton = { TextButton({ confirmDelete = false; vm.delete() }) { Text("确认删除", color = colors.error) } },

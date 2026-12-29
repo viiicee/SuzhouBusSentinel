@@ -163,6 +163,7 @@ internal fun MonitorTimeSheet(
     }
     ModalBottomSheet(
         onDismissRequest = dismiss, sheetState = sheet, containerColor = colors.surface,
+        modifier = Modifier.privateInOverview(),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         dragHandle = null,
     ) {

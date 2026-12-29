@@ -9,7 +9,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PolicyTest {
-    private val valid = SubscriptionEntity(id = 1, stationId = "st", stationName = "站", routeId = "r",
+    private val valid = SubscriptionEntity(id = 1, name = "早高峰上班", stationId = "st", stationName = "站", routeId = "r",
         routeName = "1路", segmentId = "a")
     private fun validate(other: SubscriptionEntity) = SubscriptionRules.validate(other, listOf(valid))
     @Test fun overlapOnlyOnSharedDayAndEnabledWindow() {

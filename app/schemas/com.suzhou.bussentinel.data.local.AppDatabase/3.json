@@ -1,0 +1,352 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 3,
+    "identityHash": "697dae287f515ae925d3b689068cedd7",
+    "entities": [
+      {
+        "tableName": "bus_subscriptions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `stationId` TEXT NOT NULL, `stationName` TEXT NOT NULL, `stationRoadHint` TEXT NOT NULL, `stationLat` REAL, `stationLng` REAL, `routeId` TEXT NOT NULL, `routeName` TEXT NOT NULL, `segmentId` TEXT NOT NULL, `endStation` TEXT NOT NULL, `startTimeMinute` INTEGER NOT NULL, `endTimeMinute` INTEGER NOT NULL, `repeatDaysBitmask` INTEGER NOT NULL, `skipCnHolidays` INTEGER NOT NULL, `walkMinutes` INTEGER NOT NULL, `alertType` TEXT NOT NULL, `alertThreshold` INTEGER NOT NULL, `enableFloatingPill` INTEGER NOT NULL, `isEnabled` INTEGER NOT NULL, `createdAtEpochMs` INTEGER NOT NULL, `departureReminder` INTEGER NOT NULL DEFAULT 1, `reminderMode` TEXT NOT NULL DEFAULT 'BOTH', `nameFollowsTime` INTEGER NOT NULL DEFAULT 0)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stationId",
+            "columnName": "stationId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stationName",
+            "columnName": "stationName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stationRoadHint",
+            "columnName": "stationRoadHint",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stationLat",
+            "columnName": "stationLat",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "stationLng",
+            "columnName": "stationLng",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "routeId",
+            "columnName": "routeId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "routeName",
+            "columnName": "routeName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "segmentId",
+            "columnName": "segmentId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "endStation",
+            "columnName": "endStation",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "startTimeMinute",
+            "columnName": "startTimeMinute",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "endTimeMinute",
+            "columnName": "endTimeMinute",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "repeatDaysBitmask",
+            "columnName": "repeatDaysBitmask",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "skipCnHolidays",
+            "columnName": "skipCnHolidays",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "walkMinutes",
+            "columnName": "walkMinutes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "alertType",
+            "columnName": "alertType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "alertThreshold",
+            "columnName": "alertThreshold",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "enableFloatingPill",
+            "columnName": "enableFloatingPill",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isEnabled",
+            "columnName": "isEnabled",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAtEpochMs",
+            "columnName": "createdAtEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "departureReminder",
+            "columnName": "departureReminder",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "reminderMode",
+            "columnName": "reminderMode",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'BOTH'"
+          },
+          {
+            "fieldPath": "nameFollowsTime",
+            "columnName": "nameFollowsTime",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "monitor_runtime_state",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `isMonitoring` INTEGER NOT NULL, `isTemporaryMode` INTEGER NOT NULL, `subscriptionId` INTEGER, `monitorEndEpochMs` INTEGER NOT NULL, `bus1Status` TEXT NOT NULL, `bus1Minutes` INTEGER, `bus1Stations` INTEGER, `bus1DistanceMeters` INTEGER, `bus2Status` TEXT NOT NULL, `bus2Minutes` INTEGER, `bus2Stations` INTEGER, `bus2DistanceMeters` INTEGER, `leaveTimeText` TEXT, `routeStartTime` TEXT, `routeEndTime` TEXT, `isStale` INTEGER NOT NULL, `lastSuccessEpochMs` INTEGER NOT NULL, `alertedForCurrentBus` INTEGER NOT NULL, `lastAlertedMinutes` INTEGER, `lastAlertedStations` INTEGER, `consecutiveFailures` INTEGER NOT NULL, `previewUntilEpochMs` INTEGER NOT NULL, `sessionStartEpochMs` INTEGER NOT NULL, `departureNotifiedFirst` INTEGER NOT NULL DEFAULT 0, `departureNotifiedSecond` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isMonitoring",
+            "columnName": "isMonitoring",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isTemporaryMode",
+            "columnName": "isTemporaryMode",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "subscriptionId",
+            "columnName": "subscriptionId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "monitorEndEpochMs",
+            "columnName": "monitorEndEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bus1Status",
+            "columnName": "bus1Status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bus1Minutes",
+            "columnName": "bus1Minutes",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "bus1Stations",
+            "columnName": "bus1Stations",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "bus1DistanceMeters",
+            "columnName": "bus1DistanceMeters",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "bus2Status",
+            "columnName": "bus2Status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bus2Minutes",
+            "columnName": "bus2Minutes",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "bus2Stations",
+            "columnName": "bus2Stations",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "bus2DistanceMeters",
+            "columnName": "bus2DistanceMeters",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "leaveTimeText",
+            "columnName": "leaveTimeText",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "routeStartTime",
+            "columnName": "routeStartTime",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "routeEndTime",
+            "columnName": "routeEndTime",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isStale",
+            "columnName": "isStale",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSuccessEpochMs",
+            "columnName": "lastSuccessEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "alertedForCurrentBus",
+            "columnName": "alertedForCurrentBus",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastAlertedMinutes",
+            "columnName": "lastAlertedMinutes",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastAlertedStations",
+            "columnName": "lastAlertedStations",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "consecutiveFailures",
+            "columnName": "consecutiveFailures",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "previewUntilEpochMs",
+            "columnName": "previewUntilEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sessionStartEpochMs",
+            "columnName": "sessionStartEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "departureNotifiedFirst",
+            "columnName": "departureNotifiedFirst",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "departureNotifiedSecond",
+            "columnName": "departureNotifiedSecond",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "snoozed_dates",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`subscriptionId` INTEGER NOT NULL, `date` TEXT NOT NULL, PRIMARY KEY(`subscriptionId`))",
+        "fields": [
+          {
+            "fieldPath": "subscriptionId",
+            "columnName": "subscriptionId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "date",
+            "columnName": "date",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "subscriptionId"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '697dae287f515ae925d3b689068cedd7')"
+    ]
+  }
+}

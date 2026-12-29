@@ -48,11 +48,12 @@ class ReminderMigrationTest {
                 db.version = 1
             }
             val database = Room.databaseBuilder(target, AppDatabase::class.java, file)
-                .addMigrations(AppDatabase.MIGRATION_1_2).build()
+                .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3).build()
             try {
                 val dao = database.dao()
                 val rules = dao.all()
                 assertEquals(3, rules.size)
+                assertTrue(rules.all { it.name == "通勤" && !it.nameFollowsTime })
                 assertEquals(listOf(true, false, false), rules.map { it.departureReminder })
                 assertTrue(rules.all { !it.enableFloatingPill && it.reminderMode == ReminderMode.BOTH })
                 assertEquals("苏州中心北", rules.first().stationName)

@@ -158,10 +158,14 @@ class LiveCommuteTest {
                 app.dao.observeRuntime().filterNotNull().first { it.isMonitoring && it.lastSuccessEpochMs > 0 }
             }
             val recall = waitForCard(3).actions[1].actionIntent
-            val edited = rule.copy(id = id, walkMinutes = 7,
+            val edited = rule.copy(id = id, name = "下班", walkMinutes = 7,
                 reminderMode = com.suzhou.bussentinel.domain.model.ReminderMode.VIBRATE)
             assertNull(app.repository.save(edited))
             assertEquals(edited, app.repository.restore()?.rule)
+            withTimeout(8_000) {
+                while (card()?.extras?.getCharSequence(android.app.Notification.EXTRA_TITLE)
+                        ?.startsWith("下班 · ") != true) delay(100)
+            }
             assertEquals(row.sessionStartEpochMs, app.repository.restore()?.token)
             assertEquals(row.monitorEndEpochMs, app.repository.restore()?.snapshot?.monitorEndEpochMs)
             withTimeout(5_000) { inset.first { it > 0 } }

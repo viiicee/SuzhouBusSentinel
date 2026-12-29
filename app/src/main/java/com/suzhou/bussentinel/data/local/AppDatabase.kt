@@ -7,13 +7,20 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [SubscriptionEntity::class, RuntimeSnapshotEntity::class, SnoozedDate::class],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): SubscriptionDao
 
     companion object {
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Earlier rows have no record of how the name was chosen. Keep them manual.
+                db.execSQL("ALTER TABLE bus_subscriptions ADD COLUMN nameFollowsTime INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE bus_subscriptions ADD COLUMN departureReminder INTEGER NOT NULL DEFAULT 1")

@@ -193,7 +193,8 @@ fun HomeScreen(
         }
     }
     replace?.let { target ->
-        AlertDialog(onDismissRequest = { replace = null }, title = { Text("开始新的临时盯车？") },
+        AlertDialog(onDismissRequest = { replace = null }, modifier = Modifier.privateInOverview(),
+            title = { Text("开始新的临时盯车？") },
             text = { Text("将结束当前监控，改为盯住「${target.name}」30 分钟，自动订阅设置保持不变。") },
             confirmButton = { TextButton({
                 replace = null

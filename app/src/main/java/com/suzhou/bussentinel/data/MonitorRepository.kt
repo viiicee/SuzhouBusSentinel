@@ -28,10 +28,11 @@ class MonitorRepository(private val app: AppContainer) {
         if (candidate.id > 0 && original == null) return@withLock "这条订阅已删除"
         SubscriptionRules.validate(candidate, dao.all())?.let { return@withLock it }
         val current = dao.runtime()
-        // Changing only reminders must not end an active commute, restart its
+        // Renaming or changing reminders must not end an active commute, restart its
         // timer or clear the deduplication state for the current vehicle.
         if (current?.subscriptionId == candidate.id && current.activeAt(System.currentTimeMillis()) &&
-            original?.copy(walkMinutes = candidate.walkMinutes, departureReminder = candidate.departureReminder,
+            original?.copy(name = candidate.name, nameFollowsTime = candidate.nameFollowsTime,
+                walkMinutes = candidate.walkMinutes, departureReminder = candidate.departureReminder,
                 reminderMode = candidate.reminderMode, alertType = candidate.alertType,
                 alertThreshold = candidate.alertThreshold) == candidate) {
             dao.upsert(candidate)

@@ -117,6 +117,7 @@ class BusMonitorService : Service() {
                     all.firstOrNull { it.id == session.rule.id } ?: session.rule
                 }.distinctUntilChanged()
                 var lastWalk = session.rule.walkMinutes
+                var lastName = session.rule.name
                 combine(graph.dao.observeRuntime(), graph.prefs.data, rules) { row, prefs, rule ->
                     Triple(row, prefs, rule)
                 }.collectLatest { (row, prefs, rule) ->
@@ -136,9 +137,10 @@ class BusMonitorService : Service() {
                         prefs.island.mode == IslandMode.SYSTEM &&
                         XiaomiIsland.support(this@BusMonitorService).available
                     if (notified != state || requestedIsland != wantsNative || islandEnabled != prefs.islandEnabled ||
-                        lastWalk != rule.walkMinutes) {
+                        lastWalk != rule.walkMinutes || lastName != rule.name) {
                         native = graph.notifications.update(rule, state, prefs.islandEnabled, wantsNative)
                         lastWalk = rule.walkMinutes
+                        lastName = rule.name
                         islandEnabled = prefs.islandEnabled
                         notified = state
                         requestedIsland = wantsNative

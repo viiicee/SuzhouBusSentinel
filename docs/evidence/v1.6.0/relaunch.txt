@@ -1,0 +1,109 @@
+Android 15, 1.5.0 release, before update
+MainActivity window, dumpsys window windows
+first    isVisible=true (no mAlpha override in dump)
+overview    mShownAlpha=0.0 mAlpha=0.0 mLastAlpha=0.0
+home    mShownAlpha=0.0 mAlpha=0.0 mLastAlpha=0.0
+second    isVisible=true (no mAlpha override in dump)
+
+API 35 installed 1.6.0 release 3658d89c087f86867a24f215f35072a302032cecee3ffdaa540beade104acfdd
+first task 7 activity f75d41d excludeFromRecents=1 foreground=1 opaque=1
+first screen range 23 255 std 32.8
+guide screen range 23 255 std 54.3
+guide-return task 7 activity f75d41d excludeFromRecents=1 foreground=1 opaque=1
+guide-return screen range 23 255 std 54.3
+reopen-1 task 7 activity f75d41d excludeFromRecents=1 foreground=1 opaque=1
+reopen-1 screen range 23 255 std 32.8
+reopen-2 task 7 activity f75d41d excludeFromRecents=1 foreground=1 opaque=1
+reopen-2 screen range 23 255 std 32.8
+reopen-3 task 7 activity f75d41d excludeFromRecents=1 foreground=1 opaque=1
+reopen-3 screen range 23 255 std 32.8
+reopen-4 task 7 activity f75d41d excludeFromRecents=1 foreground=1 opaque=1
+reopen-4 screen range 23 255 std 32.8
+reopen-5 task 7 activity f75d41d excludeFromRecents=1 foreground=1 opaque=1
+reopen-5 screen range 23 255 std 32.8
+Six warm launches verified, including a guide page retained and clickable UI.
+cold task 8 activity 86ba7c8 excludeFromRecents=1 foreground=1 opaque=1
+cold screen range 23 255 std 32.8
+Cold launch after process stop verified.
+
+API 36 installed 1.6.0 release 3658d89c087f86867a24f215f35072a302032cecee3ffdaa540beade104acfdd
+first task 8 activity 122567181 excludeFromRecents=1 foreground=1 opaque=1
+first screen range 23 255 std 48.4
+guide screen range 23 255 std 54.1
+guide-return task 8 activity 122567181 excludeFromRecents=1 foreground=1 opaque=1
+guide-return screen range 23 255 std 54.1
+reopen-1 task 8 activity 122567181 excludeFromRecents=1 foreground=1 opaque=1
+reopen-1 screen range 23 255 std 48.4
+reopen-2 task 8 activity 122567181 excludeFromRecents=1 foreground=1 opaque=1
+reopen-2 screen range 23 255 std 48.4
+reopen-3 task 8 activity 122567181 excludeFromRecents=1 foreground=1 opaque=1
+reopen-3 screen range 23 255 std 48.4
+reopen-4 task 8 activity 122567181 excludeFromRecents=1 foreground=1 opaque=1
+reopen-4 screen range 23 255 std 48.4
+reopen-5 task 8 activity 122567181 excludeFromRecents=1 foreground=1 opaque=1
+reopen-5 screen range 23 255 std 48.4
+Six warm launches verified, including a guide page retained and clickable UI.
+cold task 9 activity 231804678 excludeFromRecents=1 foreground=1 opaque=1
+cold screen range 23 255 std 48.4
+Cold launch after process stop verified.
+
+API 37 installed 1.6.0 release 3658d89c087f86867a24f215f35072a302032cecee3ffdaa540beade104acfdd
+first task 9 activity 96176226 excludeFromRecents=1 foreground=1 opaque=1
+first screen range 23 255 std 48.4
+guide screen range 23 255 std 54.1
+guide-return task 9 activity 96176226 excludeFromRecents=1 foreground=1 opaque=1
+guide-return screen range 23 255 std 54.1
+reopen-1 task 9 activity 96176226 excludeFromRecents=1 foreground=1 opaque=1
+reopen-1 screen range 23 255 std 48.4
+reopen-2 task 9 activity 96176226 excludeFromRecents=1 foreground=1 opaque=1
+reopen-2 screen range 23 255 std 48.4
+reopen-3 task 9 activity 96176226 excludeFromRecents=1 foreground=1 opaque=1
+reopen-3 screen range 23 255 std 48.4
+reopen-4 task 9 activity 96176226 excludeFromRecents=1 foreground=1 opaque=1
+reopen-4 screen range 23 255 std 48.4
+reopen-5 task 9 activity 96176226 excludeFromRecents=1 foreground=1 opaque=1
+reopen-5 screen range 23 255 std 48.4
+Six warm launches verified, including a guide page retained and clickable UI.
+cold task 10 activity 29189584 excludeFromRecents=1 foreground=1 opaque=1
+cold screen range 23 255 std 48.4
+Cold launch after process stop verified.
+
+API 35, return via the ongoing notification
+topResumedActivity=ActivityRecord{86ba7c8 u0 com.suzhou.bussentinel/.ui.MainActivity t8}
+    * Hist  #0: ActivityRecord{86ba7c8 u0 com.suzhou.bussentinel/.ui.MainActivity t8}
+  mCurrentFocus=Window{83636be u0 com.suzhou.bussentinel/com.suzhou.bussentinel.ui.MainActivity}
+
+
+    isForeground=true foregroundId=71 types=0x00000001 foregroundNoti=Notification(channel=channel_monitor_ongoing shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0xff2563eb category=service groupKey=silent actions=3 vis=PUBLIC)
+    startRequested=true delayedStop=false stopIfKilled=false callStart=true lastStartId=1
+
+
+    isForeground=true foregroundId=71 types=0x00000001 foregroundNoti=Notification(channel=channel_monitor_ongoing shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0xff2563eb category=service groupKey=silent actions=3 vis=PUBLIC)
+    startRequested=true delayedStop=false stopIfKilled=false callStart=true lastStartId=1
+
+API 35   AndroidJUnitRunner   1.6.0-debug
+Time: 421.368
+OK (36 tests)
+
+API 36   AndroidJUnitRunner   1.6.0-debug
+kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 30000 ms
+kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 100000 ms
+kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 5000 ms
+kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 5000 ms
+kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 5000 ms
+Time: 381.512
+1) closingIslandLeavesServiceAndRefreshRunningAndRejectsOldRecall(com.suzhou.bussentinel.LiveCommuteTest)
+kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 30000 ms
+2) realClockAlarmStartsAndEndsWhenAppIsInBackground(com.suzhou.bussentinel.LiveCommuteTest)
+kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 100000 ms
+3) optOutSurvivesDisplayReplacementAndStillAllowsManualRecall(com.suzhou.bussentinel.RearScreenTest)
+kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 5000 ms
+4) persistentCardReturnsAfterBackAndTaskRemovalOnTheSameScreen(com.suzhou.bussentinel.RearScreenTest)
+kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 5000 ms
+5) reconnectsToResizedRearScreenAndRespectsBothCameraPositions(com.suzhou.bussentinel.RearScreenTest)
+kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 5000 ms
+Tests run: 36,  Failures: 5
+
+API 37   AndroidJUnitRunner   1.6.0-debug
+Time: 350.734
+OK (36 tests)

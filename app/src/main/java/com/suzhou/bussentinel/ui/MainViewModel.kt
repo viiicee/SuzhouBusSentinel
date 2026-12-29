@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.suzhou.bussentinel.data.api.*
 import com.suzhou.bussentinel.data.local.*
 import com.suzhou.bussentinel.domain.logic.SubscriptionRules
+import com.suzhou.bussentinel.domain.logic.withAutomaticName
 import com.suzhou.bussentinel.graph
 import com.suzhou.bussentinel.service.BusMonitorService
 import java.net.SocketTimeoutException
@@ -56,7 +57,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         private set
     private var replacing = false
     private var fromPicker = false
-    var draft by mutableStateOf(SubscriptionEntity())
+    var draft by mutableStateOf(SubscriptionEntity().withAutomaticName(true))
         private set
     var saving by mutableStateOf(false)
         private set
@@ -96,7 +97,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun create() {
-        draft = SubscriptionEntity()
+        draft = SubscriptionEntity().withAutomaticName(true)
         fromPicker = true
         replacing = false
         picker = PickerState()

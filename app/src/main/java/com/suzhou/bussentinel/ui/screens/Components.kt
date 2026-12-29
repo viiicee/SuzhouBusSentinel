@@ -9,8 +9,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
@@ -20,6 +22,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.suzhou.bussentinel.R
+
+// Sheets and dialogs have separate Android windows above the activity's preview.
+// Skip drawing their content in Overview while retaining the dialog and its draft.
+internal val LocalLiveOverview = compositionLocalOf { false }
+
+@Composable
+internal fun Modifier.privateInOverview(): Modifier =
+    if (LocalLiveOverview.current) drawWithContent { } else this
 
 @Composable
 internal fun Header(title: String, back: () -> Unit, trailing: @Composable RowScope.() -> Unit = {}) {

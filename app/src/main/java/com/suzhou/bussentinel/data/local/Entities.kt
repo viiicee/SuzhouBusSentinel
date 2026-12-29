@@ -8,7 +8,7 @@ import androidx.room.PrimaryKey
 @Entity(tableName = "bus_subscriptions")
 data class SubscriptionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val name: String = "早高峰上班",
+    val name: String = "上班",
     val stationId: String = "",
     val stationName: String = "",
     val stationRoadHint: String = "",
@@ -30,6 +30,7 @@ data class SubscriptionEntity(
     val createdAtEpochMs: Long = System.currentTimeMillis(),
     @ColumnInfo(defaultValue = "1") val departureReminder: Boolean = alertType != "OFF",
     @ColumnInfo(defaultValue = "'BOTH'") val reminderMode: ReminderMode = ReminderMode.BOTH,
+    @ColumnInfo(defaultValue = "0") val nameFollowsTime: Boolean = false,
 )
 
 @Entity(tableName = "monitor_runtime_state")

@@ -4,8 +4,11 @@ import android.Manifest
 import android.app.ActivityManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -15,55 +18,81 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import android.hardware.display.DisplayManager
-import android.os.Handler
-import android.os.Looper
-import com.suzhou.bussentinel.overlay.FloatingPillController
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.*
+import com.suzhou.bussentinel.R
+import com.suzhou.bussentinel.overlay.FloatingPillController
 import com.suzhou.bussentinel.rear.RearDisplays
 import com.suzhou.bussentinel.ui.screens.*
 import com.suzhou.bussentinel.ui.theme.SentinelTheme
-import kotlinx.coroutines.flow.receiveAsFlow
+import com.suzhou.bussentinel.ui.theme.TransitBlue
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.receiveAsFlow
 
 class MainActivity : ComponentActivity() {
     private val model: MainViewModel by viewModels()
 
-    // Quickstep may keep the foreground window live during Overview, even for an
-    // excluded task. Conceal only that preview, preserving the activity and its draft.
-    private var topResumed = false
-
-    private fun updatePreviewPrivacy(focused: Boolean) {
-        val preview = !focused && !topResumed && lifecycle.currentState == Lifecycle.State.RESUMED &&
-            !isInMultiWindowMode && RearDisplays.visible.value == null
-        val opacity = if (preview) 0f else 1f
-        if (window.attributes.alpha != opacity) window.attributes = window.attributes.apply { alpha = opacity }
-    }
+    // An excluded, still-resumed task can be displayed live by the launcher during
+    // Overview. Draw a non-interactive cover only for that transition. Never make
+    // the window or its content view transparent, remove it or close the activity.
+    private var lostTop by mutableStateOf(false)
 
     override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
         super.onTopResumedActivityChanged(isTopResumedActivity)
-        topResumed = isTopResumedActivity
-        updatePreviewPrivacy(hasWindowFocus())
+        lostTop = !isTopResumedActivity
     }
 
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        updatePreviewPrivacy(hasFocus)
+    override fun onResume() {
+        super.onResume()
+        lostTop = false
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        lostTop = false
+    }
+
+    override fun onUserInteraction() {
+        lostTop = false
+        super.onUserInteraction()
+    }
+
+    @Composable
+    private fun inLiveOverview(): Boolean {
+        if (!lostTop || LocalWindowInfo.current.isWindowFocused || isInMultiWindowMode) return false
+        val state by lifecycle.currentStateAsState()
+        val rear by RearDisplays.visible.collectAsState()
+        return state == Lifecycle.State.RESUMED && rear == null
+    }
+
+    @Composable
+    private fun BoxScope.OverviewPrivacy() {
+        Box(Modifier.matchParentSize().testTag("overview-privacy")
+            .background(MaterialTheme.colorScheme.background), Alignment.Center) {
+            Box(Modifier.size(64.dp).background(TransitBlue, RoundedCornerShape(19.dp)), Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_bus_status), null, Modifier.size(42.dp), Color.White)
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // An existing task restored after an in-place upgrade can still have the old flags.
+        // Only adjust task metadata on restored tasks that predate the manifest flag.
         runCatching {
             getSystemService(ActivityManager::class.java).appTasks.firstOrNull { task ->
                 val info = task.taskInfo
@@ -73,7 +102,17 @@ class MainActivity : ComponentActivity() {
         }
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         enableEdgeToEdge()
-        setContent { SentinelTheme { Root() } }
+        setContent {
+            SentinelTheme {
+                val preview = inLiveOverview()
+                CompositionLocalProvider(LocalLiveOverview provides preview) {
+                    Box(Modifier.fillMaxSize()) {
+                        Root()
+                        if (preview) OverviewPrivacy()
+                    }
+                }
+            }
+        }
     }
 
     @Composable
