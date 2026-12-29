@@ -1,0 +1,17 @@
+Android 15 AVD, 1.5.0 release, Asia/Shanghai 2026-12-29
+Route 47, 苏州中心北 HG-255 (苏绣路北) toward 国际教育园北区首末站
+Live feed, home screen, island disabled. Walk 4 min. Departure only. Vibration only.
+System notification texts, first sample per change, local device time. These are predictions.
+12-29 21:32:36  第1班 6分 · 5站  |  还有 2 分出门!  |  下班 今日已停运
+12-29 21:33:27  第1班 5分 · 4站  |  还有 1 分出门!  |  下班 今日已停运
+12-29 21:34:26  苏州中心北 · 约 4 分钟到 · 步行 4 分钟  /  第1班 4分 · 3站  |  现在出门!  |  下班 今日已停运
+Last sample: 12-29 21:35:07
+
+27532 notification_alert (key|3),(buzz|1),(beep|1),(blink|1),(politeness|1)
+12-29 21:34:25.990   564   564 I notification_alert: [0|com.suzhou.bussentinel|74|null|10209,1,0,0,0]
+12-29 21:34:25.988 |   effect |             finished | duration:  1675ms | start: 21:34:25.989 | end: 21:34:27.663 | scale:     NONE (adaptive=1.00) | flags:    0 | usage: NOTIFICATION | audioUsage=USAGE_NOTIFICATION | android (uid=1000, deviceId=0) | reason: Notification (com.suzhou.bussentinel 10209)  | played: [Step=0ms(amplitude=0.00),Step=350ms(amplitude=1.00),Step=160ms(amplitude=0.00),Step=500ms(amplitude=1.00),Step=160ms(amplitude=0.00),Step=500ms(amplitude=1.00)]
+
+ACTIVITY MANAGER SERVICES (dumpsys activity services)
+  (nothing)
+12-29_21:35:37
+No active BusMonitorService or app notification after boarding.

@@ -1,0 +1,237 @@
+AndroidJUnitRunner   1.3.0-debug   2026-12-29 Asia/Shanghai
+
+API 29
+Matched APK on emulator-5582 dist/SuzhouBusSentinel-1.3.0-debug.apk 36cd0114a5211ff7e1887eb449bd8ce32dbf615dc0549ad1c35a0c3d1d35605c
+PASS   BusDeviceTest.roomAndPreferencesContracts
+PASS   BusDeviceTest.separateNotificationChannels
+PASS   BusDeviceTest.packagedCalendarIsReadable
+PASS   BusDeviceTest.temporaryModeExpiresInThirtyMinutesAndStaleStopCannotCloseReplacement
+PASS   CameraOverlayTest.hyperOsExtensionContainsPictureAndTheOriginalStopAction
+PASS   CameraOverlayTest.overlayCentersAroundCutoutFollowsAdjustmentsAndReleasesTheInset
+PASS   LiveCommuteTest.realEncryptedRoundTrip
+PASS   LiveCommuteTest.realClockAlarmStartsAndEndsWhenAppIsInBackground
+PASS   RearScreenTest.optOutSurvivesDisplayReplacementAndStillAllowsManualRecall
+PASS   RearScreenTest.persistenceCanBeTurnedOffAndBackOnDuringMonitoring
+PASS   RearScreenTest.persistentCardReturnsAfterBackAndTaskRemovalOnTheSameScreen
+PASS   RearScreenTest.expiredSessionAndDismissedPreviewDoNotReturn
+PASS   RearScreenTest.reconnectsToResizedRearScreenAndRespectsBothCameraPositions
+PASS   SubscriptionFlowTest.pickDirectionEditRejectOverlapToggleAndDelete
+PASS   TimeWheelTest.scrollInBothDirectionsSwitchEndpointAndCancel
+PASS   TimeWheelTest.enforcesSameDayAndMaxDurationAndAppliesBothTimesTogether
+PASS   TimeWheelTest.rotationKeepsTheMinuteAndTheActiveEndpoint
+PASS   UsageGuideTest.interactiveExamplesAndFaqSurvivePermissionRoundTripWithoutStartingMonitoring
+PASS   UsageGuideTest.startNewRuleAndReturnWithoutWritingOne
+PASS   UsageGuideTest.clockIsVisibleInBothPreviewsAndSettingsReturnToCorrectTab
+PASS   UsageGuideTest.persistentSwitchSurvivesNavigationAndRespectsMasterSwitch
+Time: 232.447 s   OK (21 tests)
+17:28:49.850   Scheduled 17:29 until 17:30
+17:29:01.097   Running: APPROACHING, 9 min
+17:30:00.123   Stopped automatically. Notifications cleared.
+17:30:05.240   Secondary display 1, rear-976x596-left-automatic.png, 29265 lit pixels, camera area clear, time 17:30, 3598 clock pixels
+17:30:09.137   Rear stayed closed after ordinary dismissal with persistence off
+17:30:12.775   Rear stayed closed after reconnecting with persistence off and card dismissed
+17:30:14.034   Secondary display 2, rear-904x572-left-manual.png, 25426 lit pixels, camera area clear, time 17:30, 3116 clock pixels
+17:30:18.245   Secondary display 3, rear-976x596-left-enabled.png, 29265 lit pixels, camera area clear, time 17:30, 3598 clock pixels
+17:30:21.907   Rear stayed closed after disabling persistence during recovery
+17:30:24.116   Secondary display 3, rear-976x596-left-enabled-again.png, 29265 lit pixels, camera area clear, time 17:30, 3598 clock pixels
+17:30:27.857   Rear stayed closed after disabling rear display
+17:30:29.163   Secondary display 3, rear-976x596-left-shown-again.png, 29265 lit pixels, camera area clear, time 17:30, 3598 clock pixels
+17:30:32.802   Rear stayed closed after stopping during recovery
+17:30:36.897   Secondary display 4, rear-976x596-left-before.png, 29265 lit pixels, camera area clear, time 17:30, 3598 clock pixels
+17:30:39.120   Secondary display 4, rear-976x596-left-return-0.png, 29265 lit pixels, camera area clear, time 17:30, 3598 clock pixels
+17:30:39.124   Rear return 0 on display 4 in 944 ms, same session and primary task
+17:30:41.275   Secondary display 4, rear-976x596-left-return-1.png, 29265 lit pixels, camera area clear, time 17:30, 3598 clock pixels
+17:30:41.277   Rear return 1 on display 4 in 946 ms, same session and primary task
+17:30:43.329   Secondary display 4, rear-976x596-left-return-2.png, 29265 lit pixels, camera area clear, time 17:30, 3598 clock pixels
+17:30:43.331   Rear return 2 on display 4 in 947 ms, same session and primary task
+17:30:45.493   Secondary display 4, rear-976x596-left-return-3.png, 29265 lit pixels, camera area clear, time 17:30, 3598 clock pixels
+17:30:45.495   Rear return 3 on display 4 in 954 ms, same session and primary task
+17:30:47.648   Secondary display 4, rear-976x596-left-return-4.png, 29265 lit pixels, camera area clear, time 17:30, 3598 clock pixels
+17:30:47.650   Rear return 4 on display 4 in 939 ms, same session and primary task
+17:30:51.281   Rear stayed closed after boarding
+17:30:54.716   Secondary display 5, rear-976x596-left-expiring.png, 29265 lit pixels, camera area clear, time 17:30, 3598 clock pixels
+17:30:58.341   Rear stayed closed after session expiry during recovery
+17:30:59.590   Secondary display 5, rear-976x596-left-demo.png, 29112 lit pixels, camera area clear, time 17:30, 3598 clock pixels
+17:31:03.206   Rear stayed closed after dismissing the preview
+17:31:06.702   Secondary display 6, rear-976x596-left.png, 28804 lit pixels, camera area clear, time 17:31, 3137 clock pixels
+17:32:01.384   Secondary display 6, rear-976x596-left-minute.png, 29134 lit pixels, camera area clear, time 17:32, 3467 clock pixels
+17:32:02.714   Secondary display 6, rear-976x596-left-controls.png, 80983 lit pixels, camera area clear, time 17:32, 3467 clock pixels
+17:32:05.012   Secondary display 7, rear-800x480-right.png, 23840 lit pixels, camera area clear, time 17:32, 2429 clock pixels
+17:32:07.258   Secondary display 8, rear-904x572-left.png, 29957 lit pixels, camera area clear, time 17:32, 3004 clock pixels
+
+API 35
+Matched APK on emulator-5582 dist/SuzhouBusSentinel-1.3.0-debug.apk 36cd0114a5211ff7e1887eb449bd8ce32dbf615dc0549ad1c35a0c3d1d35605c
+PASS   BusDeviceTest.roomAndPreferencesContracts
+PASS   BusDeviceTest.separateNotificationChannels
+PASS   BusDeviceTest.packagedCalendarIsReadable
+PASS   BusDeviceTest.temporaryModeExpiresInThirtyMinutesAndStaleStopCannotCloseReplacement
+PASS   CameraOverlayTest.hyperOsExtensionContainsPictureAndTheOriginalStopAction
+PASS   CameraOverlayTest.overlayCentersAroundCutoutFollowsAdjustmentsAndReleasesTheInset
+PASS   LiveCommuteTest.realEncryptedRoundTrip
+PASS   LiveCommuteTest.realClockAlarmStartsAndEndsWhenAppIsInBackground
+PASS   RearScreenTest.optOutSurvivesDisplayReplacementAndStillAllowsManualRecall
+PASS   RearScreenTest.persistenceCanBeTurnedOffAndBackOnDuringMonitoring
+PASS   RearScreenTest.persistentCardReturnsAfterBackAndTaskRemovalOnTheSameScreen
+PASS   RearScreenTest.expiredSessionAndDismissedPreviewDoNotReturn
+PASS   RearScreenTest.reconnectsToResizedRearScreenAndRespectsBothCameraPositions
+PASS   SubscriptionFlowTest.pickDirectionEditRejectOverlapToggleAndDelete
+PASS   TimeWheelTest.scrollInBothDirectionsSwitchEndpointAndCancel
+PASS   TimeWheelTest.enforcesSameDayAndMaxDurationAndAppliesBothTimesTogether
+PASS   TimeWheelTest.rotationKeepsTheMinuteAndTheActiveEndpoint
+PASS   UsageGuideTest.interactiveExamplesAndFaqSurvivePermissionRoundTripWithoutStartingMonitoring
+PASS   UsageGuideTest.startNewRuleAndReturnWithoutWritingOne
+PASS   UsageGuideTest.clockIsVisibleInBothPreviewsAndSettingsReturnToCorrectTab
+PASS   UsageGuideTest.persistentSwitchSurvivesNavigationAndRespectsMasterSwitch
+Time: 294.905 s   OK (21 tests)
+17:20:12.082   Scheduled 17:21 until 17:22
+17:21:01.637   Running: APPROACHING, 18 min
+17:22:00.163   Stopped automatically. Notifications cleared.
+17:22:05.899   Secondary display 9, rear-976x596-left-automatic.png, 31100 lit pixels, camera area clear, time 17:22, 3402 clock pixels
+17:22:09.812   Rear stayed closed after ordinary dismissal with persistence off
+17:22:13.449   Rear stayed closed after reconnecting with persistence off and card dismissed
+17:22:14.738   Secondary display 10, rear-904x572-left-manual.png, 26769 lit pixels, camera area clear, time 17:22, 2929 clock pixels
+17:22:19.459   Secondary display 11, rear-976x596-left-enabled.png, 31100 lit pixels, camera area clear, time 17:22, 3402 clock pixels
+17:22:23.120   Rear stayed closed after disabling persistence during recovery
+17:22:25.377   Secondary display 11, rear-976x596-left-enabled-again.png, 31100 lit pixels, camera area clear, time 17:22, 3402 clock pixels
+17:22:29.091   Rear stayed closed after disabling rear display
+17:22:30.342   Secondary display 11, rear-976x596-left-shown-again.png, 31100 lit pixels, camera area clear, time 17:22, 3402 clock pixels
+17:22:34.006   Rear stayed closed after stopping during recovery
+17:22:38.515   Secondary display 12, rear-976x596-left-before.png, 31100 lit pixels, camera area clear, time 17:22, 3402 clock pixels
+17:22:40.666   Secondary display 12, rear-976x596-left-return-0.png, 31100 lit pixels, camera area clear, time 17:22, 3402 clock pixels
+17:22:40.670   Rear return 0 on display 12 in 993 ms, same session and primary task
+17:22:42.850   Secondary display 12, rear-976x596-left-return-1.png, 31100 lit pixels, camera area clear, time 17:22, 3402 clock pixels
+17:22:42.852   Rear return 1 on display 12 in 959 ms, same session and primary task
+17:22:45.053   Secondary display 12, rear-976x596-left-return-2.png, 31100 lit pixels, camera area clear, time 17:22, 3402 clock pixels
+17:22:45.056   Rear return 2 on display 12 in 986 ms, same session and primary task
+17:22:47.264   Secondary display 12, rear-976x596-left-return-3.png, 31100 lit pixels, camera area clear, time 17:22, 3402 clock pixels
+17:22:47.265   Rear return 3 on display 12 in 996 ms, same session and primary task
+17:22:49.448   Secondary display 12, rear-976x596-left-return-4.png, 31100 lit pixels, camera area clear, time 17:22, 3402 clock pixels
+17:22:49.456   Rear return 4 on display 12 in 983 ms, same session and primary task
+17:22:53.166   Rear stayed closed after boarding
+17:22:57.833   Secondary display 13, rear-976x596-left-expiring.png, 31100 lit pixels, camera area clear, time 17:22, 3402 clock pixels
+17:23:01.472   Rear stayed closed after session expiry during recovery
+17:23:02.641   Secondary display 13, rear-976x596-left-demo.png, 30905 lit pixels, camera area clear, time 17:23, 3442 clock pixels
+17:23:06.283   Rear stayed closed after dismissing the preview
+17:23:10.313   Secondary display 14, rear-976x596-left.png, 31140 lit pixels, camera area clear, time 17:23, 3442 clock pixels
+17:24:01.272   Secondary display 14, rear-976x596-left-minute.png, 31099 lit pixels, camera area clear, time 17:24, 3401 clock pixels
+17:24:02.471   Secondary display 14, rear-976x596-left-controls.png, 82319 lit pixels, camera area clear, time 17:24, 3401 clock pixels
+17:24:04.697   Secondary display 15, rear-800x480-right.png, 25691 lit pixels, camera area clear, time 17:24, 2368 clock pixels
+17:24:06.831   Secondary display 16, rear-904x572-left.png, 32031 lit pixels, camera area clear, time 17:24, 2912 clock pixels
+
+API 36
+Matched APK on emulator-5588 dist/SuzhouBusSentinel-1.3.0-debug.apk 36cd0114a5211ff7e1887eb449bd8ce32dbf615dc0549ad1c35a0c3d1d35605c
+PASS   BusDeviceTest.roomAndPreferencesContracts
+PASS   BusDeviceTest.separateNotificationChannels
+PASS   BusDeviceTest.packagedCalendarIsReadable
+PASS   BusDeviceTest.temporaryModeExpiresInThirtyMinutesAndStaleStopCannotCloseReplacement
+PASS   CameraOverlayTest.hyperOsExtensionContainsPictureAndTheOriginalStopAction
+PASS   CameraOverlayTest.overlayCentersAroundCutoutFollowsAdjustmentsAndReleasesTheInset
+PASS   LiveCommuteTest.realEncryptedRoundTrip
+PASS   LiveCommuteTest.realClockAlarmStartsAndEndsWhenAppIsInBackground
+PASS   RearScreenTest.optOutSurvivesDisplayReplacementAndStillAllowsManualRecall
+PASS   RearScreenTest.persistenceCanBeTurnedOffAndBackOnDuringMonitoring
+PASS   RearScreenTest.persistentCardReturnsAfterBackAndTaskRemovalOnTheSameScreen
+PASS   RearScreenTest.expiredSessionAndDismissedPreviewDoNotReturn
+PASS   RearScreenTest.reconnectsToResizedRearScreenAndRespectsBothCameraPositions
+PASS   SubscriptionFlowTest.pickDirectionEditRejectOverlapToggleAndDelete
+PASS   TimeWheelTest.scrollInBothDirectionsSwitchEndpointAndCancel
+PASS   TimeWheelTest.enforcesSameDayAndMaxDurationAndAppliesBothTimesTogether
+PASS   TimeWheelTest.rotationKeepsTheMinuteAndTheActiveEndpoint
+PASS   UsageGuideTest.interactiveExamplesAndFaqSurvivePermissionRoundTripWithoutStartingMonitoring
+PASS   UsageGuideTest.startNewRuleAndReturnWithoutWritingOne
+PASS   UsageGuideTest.clockIsVisibleInBothPreviewsAndSettingsReturnToCorrectTab
+PASS   UsageGuideTest.persistentSwitchSurvivesNavigationAndRespectsMasterSwitch
+Time: 243.612 s   OK (21 tests)
+17:37:45.152   Scheduled 17:38 until 17:39
+17:38:01.060   Running: AT_STATION, 0 min
+17:39:00.121   Stopped automatically. Notifications cleared.
+17:39:04.820   Secondary display 2, rear-976x596-left-automatic.png, 31206 lit pixels, camera area clear, time 17:39, 3508 clock pixels
+17:39:08.713   Rear stayed closed after ordinary dismissal with persistence off
+17:39:12.341   Rear stayed closed after reconnecting with persistence off and card dismissed
+17:39:13.526   Secondary display 3, rear-904x572-left-manual.png, 26874 lit pixels, camera area clear, time 17:39, 3034 clock pixels
+17:39:17.657   Secondary display 4, rear-976x596-left-enabled.png, 31206 lit pixels, camera area clear, time 17:39, 3508 clock pixels
+17:39:21.314   Rear stayed closed after disabling persistence during recovery
+17:39:23.452   Secondary display 4, rear-976x596-left-enabled-again.png, 31206 lit pixels, camera area clear, time 17:39, 3508 clock pixels
+17:39:27.179   Rear stayed closed after disabling rear display
+17:39:28.395   Secondary display 4, rear-976x596-left-shown-again.png, 31206 lit pixels, camera area clear, time 17:39, 3508 clock pixels
+17:39:32.048   Rear stayed closed after stopping during recovery
+17:39:35.669   Secondary display 5, rear-976x596-left-before.png, 31206 lit pixels, camera area clear, time 17:39, 3508 clock pixels
+17:39:37.859   Secondary display 5, rear-976x596-left-return-0.png, 31206 lit pixels, camera area clear, time 17:39, 3508 clock pixels
+17:39:37.861   Rear return 0 on display 5 in 941 ms, same session and primary task
+17:39:40.040   Secondary display 5, rear-976x596-left-return-1.png, 31206 lit pixels, camera area clear, time 17:39, 3508 clock pixels
+17:39:40.041   Rear return 1 on display 5 in 965 ms, same session and primary task
+17:39:42.198   Secondary display 5, rear-976x596-left-return-2.png, 31206 lit pixels, camera area clear, time 17:39, 3508 clock pixels
+17:39:42.201   Rear return 2 on display 5 in 953 ms, same session and primary task
+17:39:44.381   Secondary display 5, rear-976x596-left-return-3.png, 31206 lit pixels, camera area clear, time 17:39, 3508 clock pixels
+17:39:44.383   Rear return 3 on display 5 in 963 ms, same session and primary task
+17:39:46.583   Secondary display 5, rear-976x596-left-return-4.png, 31206 lit pixels, camera area clear, time 17:39, 3508 clock pixels
+17:39:46.585   Rear return 4 on display 5 in 970 ms, same session and primary task
+17:39:50.255   Rear stayed closed after boarding
+17:39:54.050   Secondary display 6, rear-976x596-left-expiring.png, 31206 lit pixels, camera area clear, time 17:39, 3508 clock pixels
+17:39:57.695   Rear stayed closed after session expiry during recovery
+17:39:58.955   Secondary display 6, rear-976x596-left-demo.png, 30971 lit pixels, camera area clear, time 17:39, 3508 clock pixels
+17:40:02.600   Rear stayed closed after dismissing the preview
+17:40:06.303   Secondary display 7, rear-976x596-left.png, 31231 lit pixels, camera area clear, time 17:40, 3533 clock pixels
+17:41:01.246   Secondary display 7, rear-976x596-left-minute.png, 30776 lit pixels, camera area clear, time 17:41, 3078 clock pixels
+17:41:02.462   Secondary display 7, rear-976x596-left-controls.png, 81996 lit pixels, camera area clear, time 17:41, 3078 clock pixels
+17:41:04.789   Secondary display 8, rear-800x480-right.png, 25449 lit pixels, camera area clear, time 17:41, 2126 clock pixels
+17:41:07.099   Secondary display 9, rear-904x572-left.png, 31750 lit pixels, camera area clear, time 17:41, 2631 clock pixels
+
+API 37
+Matched APK on emulator-5586 dist/SuzhouBusSentinel-1.3.0-debug.apk 36cd0114a5211ff7e1887eb449bd8ce32dbf615dc0549ad1c35a0c3d1d35605c
+PASS   BusDeviceTest.roomAndPreferencesContracts
+PASS   BusDeviceTest.separateNotificationChannels
+PASS   BusDeviceTest.packagedCalendarIsReadable
+PASS   BusDeviceTest.temporaryModeExpiresInThirtyMinutesAndStaleStopCannotCloseReplacement
+PASS   CameraOverlayTest.hyperOsExtensionContainsPictureAndTheOriginalStopAction
+PASS   CameraOverlayTest.overlayCentersAroundCutoutFollowsAdjustmentsAndReleasesTheInset
+PASS   LiveCommuteTest.realEncryptedRoundTrip
+PASS   LiveCommuteTest.realClockAlarmStartsAndEndsWhenAppIsInBackground
+PASS   RearScreenTest.optOutSurvivesDisplayReplacementAndStillAllowsManualRecall
+PASS   RearScreenTest.persistenceCanBeTurnedOffAndBackOnDuringMonitoring
+PASS   RearScreenTest.persistentCardReturnsAfterBackAndTaskRemovalOnTheSameScreen
+PASS   RearScreenTest.expiredSessionAndDismissedPreviewDoNotReturn
+PASS   RearScreenTest.reconnectsToResizedRearScreenAndRespectsBothCameraPositions
+PASS   SubscriptionFlowTest.pickDirectionEditRejectOverlapToggleAndDelete
+PASS   TimeWheelTest.scrollInBothDirectionsSwitchEndpointAndCancel
+PASS   TimeWheelTest.enforcesSameDayAndMaxDurationAndAppliesBothTimesTogether
+PASS   TimeWheelTest.rotationKeepsTheMinuteAndTheActiveEndpoint
+PASS   UsageGuideTest.interactiveExamplesAndFaqSurvivePermissionRoundTripWithoutStartingMonitoring
+PASS   UsageGuideTest.startNewRuleAndReturnWithoutWritingOne
+PASS   UsageGuideTest.clockIsVisibleInBothPreviewsAndSettingsReturnToCorrectTab
+PASS   UsageGuideTest.persistentSwitchSurvivesNavigationAndRespectsMasterSwitch
+Time: 258.44 s   OK (21 tests)
+17:37:35.620   Scheduled 17:38 until 17:39
+17:38:01.593   Running: AT_STATION, 0 min
+17:39:00.119   Stopped automatically. Notifications cleared.
+17:39:04.894   Secondary display 2, rear-976x596-left-automatic.png, 31206 lit pixels, camera area clear, time 17:39, 3508 clock pixels
+17:39:09.132   Rear stayed closed after ordinary dismissal with persistence off
+17:39:12.749   Rear stayed closed after reconnecting with persistence off and card dismissed
+17:39:14.335   Secondary display 3, rear-904x572-left-manual.png, 26874 lit pixels, camera area clear, time 17:39, 3034 clock pixels
+17:39:19.068   Secondary display 4, rear-976x596-left-enabled.png, 31206 lit pixels, camera area clear, time 17:39, 3508 clock pixels
+17:39:23.126   Rear stayed closed after disabling persistence during recovery
+17:39:25.334   Secondary display 4, rear-976x596-left-enabled-again.png, 31206 lit pixels, camera area clear, time 17:39, 3508 clock pixels
+17:39:29.349   Rear stayed closed after disabling rear display
+17:39:30.634   Secondary display 4, rear-976x596-left-shown-again.png, 31206 lit pixels, camera area clear, time 17:39, 3508 clock pixels
+17:39:34.658   Rear stayed closed after stopping during recovery
+17:39:38.682   Secondary display 5, rear-976x596-left-before.png, 31206 lit pixels, camera area clear, time 17:39, 3508 clock pixels
+17:39:41.326   Secondary display 5, rear-976x596-left-return-0.png, 31206 lit pixels, camera area clear, time 17:39, 3508 clock pixels
+17:39:41.329   Rear return 0 on display 5 in 968 ms, same session and primary task
+17:39:43.909   Secondary display 5, rear-976x596-left-return-1.png, 31206 lit pixels, camera area clear, time 17:39, 3508 clock pixels
+17:39:43.917   Rear return 1 on display 5 in 978 ms, same session and primary task
+17:39:46.525   Secondary display 5, rear-976x596-left-return-2.png, 31206 lit pixels, camera area clear, time 17:39, 3508 clock pixels
+17:39:46.527   Rear return 2 on display 5 in 994 ms, same session and primary task
+17:39:49.094   Secondary display 5, rear-976x596-left-return-3.png, 31206 lit pixels, camera area clear, time 17:39, 3508 clock pixels
+17:39:49.096   Rear return 3 on display 5 in 952 ms, same session and primary task
+17:39:51.672   Secondary display 5, rear-976x596-left-return-4.png, 31206 lit pixels, camera area clear, time 17:39, 3508 clock pixels
+17:39:51.676   Rear return 4 on display 5 in 955 ms, same session and primary task
+17:39:55.727   Rear stayed closed after boarding
+17:40:01.109   Secondary display 6, rear-976x596-left-expiring.png, 31231 lit pixels, camera area clear, time 17:40, 3533 clock pixels
+17:40:05.162   Rear stayed closed after session expiry during recovery
+17:40:06.484   Secondary display 6, rear-976x596-left-demo.png, 30996 lit pixels, camera area clear, time 17:40, 3533 clock pixels
+17:40:10.499   Rear stayed closed after dismissing the preview
+17:40:14.703   Secondary display 7, rear-976x596-left.png, 31231 lit pixels, camera area clear, time 17:40, 3533 clock pixels
+17:41:01.326   Secondary display 7, rear-976x596-left-minute.png, 30776 lit pixels, camera area clear, time 17:41, 3078 clock pixels
+17:41:02.526   Secondary display 7, rear-976x596-left-controls.png, 81996 lit pixels, camera area clear, time 17:41, 3078 clock pixels
+17:41:05.160   Secondary display 8, rear-800x480-right.png, 25449 lit pixels, camera area clear, time 17:41, 2126 clock pixels
+17:41:09.938   Secondary display 9, rear-904x572-left.png, 31750 lit pixels, camera area clear, time 17:41, 2631 clock pixels

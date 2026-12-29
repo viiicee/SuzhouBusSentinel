@@ -1,0 +1,70 @@
+SuzhouBusSentinel 1.4.0   Android 10, 15, 16, 17   emulator checks
+
+API 29
+Background task flags include 0x00800000 (FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS).
+intent={flg=0x10800000 cmp=com.suzhou.bussentinel/.ui.MainActivity}
+PASS   disabled island ignored old recall, live refresh, re-enable, end monitoring
+PASS   background scheduled session started and stopped, notifications cleared
+PASS   rear clock advanced across minute boundary
+PASS   rear stayed hidden with persistence off
+PASS   rear recovered five times while active, same session and main task
+  943 ms   api29-rear-976x596-left-return-0.png   SHA256 5ef8f938f8452f037ec0148e7784d86445325e5afcc55b9992196cff64f93947
+  969 ms   api29-rear-976x596-left-return-1.png   SHA256 5ef8f938f8452f037ec0148e7784d86445325e5afcc55b9992196cff64f93947
+  971 ms   api29-rear-976x596-left-return-2.png   SHA256 5ef8f938f8452f037ec0148e7784d86445325e5afcc55b9992196cff64f93947
+  970 ms   api29-rear-976x596-left-return-3.png   SHA256 5ef8f938f8452f037ec0148e7784d86445325e5afcc55b9992196cff64f93947
+  969 ms   api29-rear-976x596-left-return-4.png   SHA256 5ef8f938f8452f037ec0148e7784d86445325e5afcc55b9992196cff64f93947
+
+API 35
+Background task flags include 0x00800000 (FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS).
+intent={flg=0x10800000 cmp=com.suzhou.bussentinel/.ui.MainActivity}
+isForeground=true foregroundId=71 types=0x00000001 foregroundNoti=Notification(channel=channel_monitor_ongoing shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0xff2563eb category=service groupKey=silent actions=2 vis=PUBLIC)
+PASS   disabled island ignored old recall, live refresh, re-enable, end monitoring
+PASS   background scheduled session started and stopped, notifications cleared
+PASS   rear clock advanced across minute boundary
+PASS   rear stayed hidden with persistence off
+PASS   rear recovered five times while active, same session and main task
+  1014 ms   api35-rear-976x596-left-return-0.png   SHA256 c4ffb14d8db239c03e5fb189c4ae898381a2012a2204dc1fcefab7fa51aada5d
+  1001 ms   api35-rear-976x596-left-return-1.png   SHA256 c4ffb14d8db239c03e5fb189c4ae898381a2012a2204dc1fcefab7fa51aada5d
+  973 ms   api35-rear-976x596-left-return-2.png   SHA256 c4ffb14d8db239c03e5fb189c4ae898381a2012a2204dc1fcefab7fa51aada5d
+  982 ms   api35-rear-976x596-left-return-3.png   SHA256 c4ffb14d8db239c03e5fb189c4ae898381a2012a2204dc1fcefab7fa51aada5d
+  972 ms   api35-rear-976x596-left-return-4.png   SHA256 c4ffb14d8db239c03e5fb189c4ae898381a2012a2204dc1fcefab7fa51aada5d
+
+API 36
+Background task flags include 0x00800000 (FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS).
+intent={flg=0x10800000 xflg=0x5 cmp=com.suzhou.bussentinel/.ui.MainActivity}
+PASS   disabled island ignored old recall, live refresh, re-enable, end monitoring
+PASS   background scheduled session started and stopped, notifications cleared
+PASS   rear clock advanced across minute boundary
+PASS   rear stayed hidden with persistence off
+PASS   rear recovered five times while active, same session and main task
+  1003 ms   api36-rear-976x596-left-return-0.png   SHA256 a8d24d862eb023ae94d14bba20b3d88eb4ae620dfac03d223fb3afa4bcd707ae
+  1045 ms   api36-rear-976x596-left-return-1.png   SHA256 a8d24d862eb023ae94d14bba20b3d88eb4ae620dfac03d223fb3afa4bcd707ae
+  1027 ms   api36-rear-976x596-left-return-2.png   SHA256 a8d24d862eb023ae94d14bba20b3d88eb4ae620dfac03d223fb3afa4bcd707ae
+  1034 ms   api36-rear-976x596-left-return-3.png   SHA256 a8d24d862eb023ae94d14bba20b3d88eb4ae620dfac03d223fb3afa4bcd707ae
+  975 ms   api36-rear-976x596-left-return-4.png   SHA256 a8d24d862eb023ae94d14bba20b3d88eb4ae620dfac03d223fb3afa4bcd707ae
+
+API 37
+Background task flags include 0x00800000 (FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS).
+intent={flg=0x10800000 xflg=0x5 cmp=com.suzhou.bussentinel/.ui.MainActivity}
+PASS   disabled island ignored old recall, live refresh, re-enable, end monitoring
+PASS   background scheduled session started and stopped, notifications cleared
+PASS   rear clock advanced across minute boundary
+PASS   rear stayed hidden with persistence off
+PASS   rear recovered five times while active, same session and main task
+  1086 ms   api37-rear-976x596-left-return-0.png   SHA256 bb18d580dc5417ea7b3cda2c1c8db9f9a72dd903620ffc43f0d89a51a06eedec
+  1024 ms   api37-rear-976x596-left-return-1.png   SHA256 bb18d580dc5417ea7b3cda2c1c8db9f9a72dd903620ffc43f0d89a51a06eedec
+  1018 ms   api37-rear-976x596-left-return-2.png   SHA256 bb18d580dc5417ea7b3cda2c1c8db9f9a72dd903620ffc43f0d89a51a06eedec
+  1069 ms   api37-rear-976x596-left-return-3.png   SHA256 bb18d580dc5417ea7b3cda2c1c8db9f9a72dd903620ffc43f0d89a51a06eedec
+  1010 ms   api37-rear-976x596-left-return-4.png   SHA256 bb18d580dc5417ea7b3cda2c1c8db9f9a72dd903620ffc43f0d89a51a06eedec
+
+API 35 cold restart after disabling the island
+Starting: Intent { cmp=com.suzhou.bussentinel/.ui.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.suzhou.bussentinel/.ui.MainActivity
+TotalTime: 1400
+WaitTime: 1425
+Complete
+API 35 no monitor service after boarding
+ACTIVITY MANAGER SERVICES (dumpsys activity services)
+  (nothing)

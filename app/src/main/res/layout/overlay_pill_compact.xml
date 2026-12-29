@@ -1,0 +1,12 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:minHeight="38dp" android:orientation="horizontal" android:gravity="center_vertical"
+    android:paddingStart="14dp" android:paddingEnd="15dp"
+    android:paddingTop="7dp" android:paddingBottom="7dp" android:clickable="true" android:focusable="true">
+    <View android:id="@+id/signal" android:layout_width="8dp" android:layout_height="8dp" />
+    <ImageView android:id="@+id/walker" android:layout_width="20dp" android:layout_height="20dp"
+        android:src="@drawable/ic_walk" android:visibility="gone" android:contentDescription="@null" />
+    <TextView android:id="@+id/compactLabel" style="@style/OverlayText"
+        android:layout_marginStart="8dp" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textStyle="bold" />
+</LinearLayout>

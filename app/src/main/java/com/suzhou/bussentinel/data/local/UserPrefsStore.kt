@@ -1,0 +1,92 @@
+package com.suzhou.bussentinel.data.local
+
+import android.content.Context
+import com.suzhou.bussentinel.overlay.IslandMode
+import com.suzhou.bussentinel.overlay.IslandPlacement
+import androidx.datastore.preferences.core.*
+import androidx.datastore.preferences.preferencesDataStore
+import java.io.IOException
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+
+private val Context.preferences by preferencesDataStore("sentinel_preferences")
+
+data class UserPrefs(
+    val xRatio: Float = 0.5f,
+    val yOffsetDp: Float = 0f,
+    val hiddenUntil: Long = 0,
+    val rearEnabled: Boolean = true,
+    val cameraPercent: Int = 34,
+    val cameraOnRight: Boolean = false,
+    val island: IslandPlacement = IslandPlacement(),
+    val rearPersistent: Boolean = true,
+    val islandEnabled: Boolean = true,
+)
+
+class UserPrefsStore(context: Context) {
+    private val store = context.applicationContext.preferences
+    private val x = floatPreferencesKey("pill_x_ratio")
+    private val y = floatPreferencesKey("pill_y_dp")
+    private val islandEnabledKey = booleanPreferencesKey("island_enabled")
+    private val mode = stringPreferencesKey("front_mode")
+    private val vertical = intPreferencesKey("front_vertical_dp")
+    private val gap = intPreferencesKey("front_gap_dp")
+    private val hidden = longPreferencesKey("hidden_until")
+    private val rear = booleanPreferencesKey("rear_enabled")
+    private val persistent = booleanPreferencesKey("rear_persistent")
+    private val camera = intPreferencesKey("camera_percent")
+    private val right = booleanPreferencesKey("camera_on_right")
+
+    val data = store.data.catch {
+        if (it is IOException) emit(emptyPreferences()) else throw it
+    }.map {
+        UserPrefs(it[x] ?: .5f, it[y] ?: 0f, it[hidden] ?: 0L, it[rear] ?: true,
+            it[camera] ?: 34, it[right] ?: false,
+            IslandPlacement(IslandMode.entries.firstOrNull { m -> m.name == it[mode] } ?: IslandMode.AUTO,
+                it[vertical] ?: 0, it[gap] ?: 0), rearPersistent = it[persistent] ?: true,
+            islandEnabled = it[islandEnabledKey] ?: true)
+    }
+
+    suspend fun position(ratio: Float, offset: Float) {
+        store.edit {
+            it[mode] = IslandMode.FLOATING.name
+            it[x] = ratio.coerceIn(0f, 1f)
+            it[y] = offset.coerceAtLeast(0f)
+        }
+    }
+
+    // A permanent opt-out is independent of positioning and the ten-minute snooze.
+    suspend fun setIslandEnabled(enabled: Boolean) {
+        store.edit {
+            it[islandEnabledKey] = enabled
+            it.remove(hidden)
+        }
+    }
+
+    suspend fun island(placement: IslandPlacement) {
+        store.edit {
+            it[mode] = placement.mode.name
+            it[vertical] = placement.verticalDp.coerceIn(-14, 18)
+            it[gap] = placement.gapDp.coerceIn(0, 24)
+            if (placement.mode != IslandMode.FLOATING) {
+                it[x] = .5f
+                it[y] = 0f
+            }
+        }
+    }
+
+    suspend fun hideUntil(until: Long) {
+        store.edit {
+            if (until <= 0 || it[islandEnabledKey] == false) it.remove(hidden)
+            else it[hidden] = until
+        }
+    }
+    suspend fun rearPersistent(enabled: Boolean) { store.edit { it[persistent] = enabled } }
+    suspend fun rear(enabled: Boolean, percent: Int, onRight: Boolean) {
+        store.edit {
+            it[rear] = enabled
+            it[camera] = percent.coerceIn(0, 50)
+            it[right] = onRight
+        }
+    }
+}

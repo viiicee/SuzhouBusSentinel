@@ -1,0 +1,47 @@
+AndroidJUnitRunner   1.1.0-debug   2026-12-29 Asia/Shanghai
+
+API 29
+Matched APK on emulator-5582 dist/SuzhouBusSentinel-1.1.0-debug.apk 538dabe9a77588f71bf7ff93e813f15a22b5ae18a4ded7b1a7419a80f11058a5
+PASS   BusDeviceTest.roomAndPreferencesContracts
+PASS   BusDeviceTest.separateNotificationChannels
+PASS   BusDeviceTest.packagedCalendarIsReadable
+PASS   BusDeviceTest.temporaryModeExpiresInThirtyMinutesAndStaleStopCannotCloseReplacement
+PASS   CameraOverlayTest.hyperOsExtensionContainsPictureAndTheOriginalStopAction
+PASS   CameraOverlayTest.overlayCentersAroundCutoutFollowsAdjustmentsAndReleasesTheInset
+PASS   LiveCommuteTest.realEncryptedRoundTrip
+PASS   LiveCommuteTest.realClockAlarmStartsAndEndsWhenAppIsInBackground
+PASS   RearScreenTest.reconnectsToResizedRearScreenAndRespectsBothCameraPositions
+PASS   SubscriptionFlowTest.pickDirectionEditRejectOverlapToggleAndDelete
+PASS   TimeWheelTest.scrollInBothDirectionsSwitchEndpointAndCancel
+PASS   TimeWheelTest.enforcesSameDayAndMaxDurationAndAppliesBothTimesTogether
+PASS   TimeWheelTest.rotationKeepsTheMinuteAndTheActiveEndpoint
+Time: 113.224 s   OK (13 tests)
+15:25:45.706   Scheduled 15:26 until 15:27
+15:26:01.129   Running: APPROACHING, 19 min
+15:27:00.138   Stopped automatically. Notifications cleared.
+15:27:04.321   Secondary display 1, rear-976x596-left.png, 23332 lit pixels, camera area clear
+15:27:06.526   Secondary display 2, rear-800x480-right.png, 19693 lit pixels, camera area clear
+15:27:08.849   Secondary display 3, rear-904x572-left.png, 24900 lit pixels, camera area clear
+
+API 35
+Matched APK on emulator-5582 dist/SuzhouBusSentinel-1.1.0-debug.apk 538dabe9a77588f71bf7ff93e813f15a22b5ae18a4ded7b1a7419a80f11058a5
+PASS   BusDeviceTest.roomAndPreferencesContracts
+PASS   BusDeviceTest.separateNotificationChannels
+PASS   BusDeviceTest.packagedCalendarIsReadable
+PASS   BusDeviceTest.temporaryModeExpiresInThirtyMinutesAndStaleStopCannotCloseReplacement
+PASS   CameraOverlayTest.hyperOsExtensionContainsPictureAndTheOriginalStopAction
+PASS   CameraOverlayTest.overlayCentersAroundCutoutFollowsAdjustmentsAndReleasesTheInset
+PASS   LiveCommuteTest.realEncryptedRoundTrip
+PASS   LiveCommuteTest.realClockAlarmStartsAndEndsWhenAppIsInBackground
+PASS   RearScreenTest.reconnectsToResizedRearScreenAndRespectsBothCameraPositions
+PASS   SubscriptionFlowTest.pickDirectionEditRejectOverlapToggleAndDelete
+PASS   TimeWheelTest.scrollInBothDirectionsSwitchEndpointAndCancel
+PASS   TimeWheelTest.enforcesSameDayAndMaxDurationAndAppliesBothTimesTogether
+PASS   TimeWheelTest.rotationKeepsTheMinuteAndTheActiveEndpoint
+Time: 177.18 s   OK (13 tests)
+15:20:54.919   Scheduled 15:22 until 15:23
+15:22:01.747   Running: APPROACHING, 3 min
+15:23:00.139   Stopped automatically. Notifications cleared.
+15:23:04.803   Secondary display 2, rear-976x596-left.png, 25506 lit pixels, camera area clear
+15:23:07.278   Secondary display 3, rear-800x480-right.png, 21610 lit pixels, camera area clear
+15:23:09.722   Secondary display 4, rear-904x572-left.png, 27017 lit pixels, camera area clear

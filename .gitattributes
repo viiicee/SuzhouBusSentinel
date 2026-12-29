@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.jar binary
+*.crt binary
+app/src/main/assets/cn_holidays_2026_2027.json text eol=crlf
+prd_suzhou_bus_sentinel.md -text

@@ -1,0 +1,57 @@
+AndroidJUnitRunner   1.2.0-debug   2026-12-29 Asia/Shanghai
+
+API 29
+Matched APK on emulator-5582 dist/SuzhouBusSentinel-1.2.0-debug.apk 4318b0e13247b73e64826cb4fc1c33bd02f0417aa22201403c2ca45e5be36cdf
+PASS   BusDeviceTest.roomAndPreferencesContracts
+PASS   BusDeviceTest.separateNotificationChannels
+PASS   BusDeviceTest.packagedCalendarIsReadable
+PASS   BusDeviceTest.temporaryModeExpiresInThirtyMinutesAndStaleStopCannotCloseReplacement
+PASS   CameraOverlayTest.hyperOsExtensionContainsPictureAndTheOriginalStopAction
+PASS   CameraOverlayTest.overlayCentersAroundCutoutFollowsAdjustmentsAndReleasesTheInset
+PASS   LiveCommuteTest.realEncryptedRoundTrip
+PASS   LiveCommuteTest.realClockAlarmStartsAndEndsWhenAppIsInBackground
+PASS   RearScreenTest.reconnectsToResizedRearScreenAndRespectsBothCameraPositions
+PASS   SubscriptionFlowTest.pickDirectionEditRejectOverlapToggleAndDelete
+PASS   TimeWheelTest.scrollInBothDirectionsSwitchEndpointAndCancel
+PASS   TimeWheelTest.enforcesSameDayAndMaxDurationAndAppliesBothTimesTogether
+PASS   TimeWheelTest.rotationKeepsTheMinuteAndTheActiveEndpoint
+PASS   UsageGuideTest.interactiveExamplesAndFaqSurvivePermissionRoundTripWithoutStartingMonitoring
+PASS   UsageGuideTest.startNewRuleAndReturnWithoutWritingOne
+PASS   UsageGuideTest.clockIsVisibleInBothPreviewsAndSettingsReturnToCorrectTab
+Time: 210.896 s   OK (16 tests)
+16:40:13.765   Scheduled 16:41 until 16:42
+16:41:01.167   Running: APPROACHING, 15 min
+16:42:00.126   Stopped automatically. Notifications cleared.
+16:42:04.289   Secondary display 1, rear-976x596-left.png, 29404 lit pixels, camera area clear, time 16:42, 3737 clock pixels
+16:43:01.277   Secondary display 1, rear-976x596-left-minute.png, 29448 lit pixels, camera area clear, time 16:43, 3781 clock pixels
+16:43:02.777   Secondary display 1, rear-976x596-left-controls.png, 81297 lit pixels, camera area clear, time 16:43, 3781 clock pixels
+16:43:05.383   Secondary display 2, rear-800x480-right.png, 24025 lit pixels, camera area clear, time 16:43, 2614 clock pixels
+16:43:07.649   Secondary display 3, rear-904x572-left.png, 30177 lit pixels, camera area clear, time 16:43, 3224 clock pixels
+
+API 35
+Matched APK on emulator-5582 dist/SuzhouBusSentinel-1.2.0-debug.apk 4318b0e13247b73e64826cb4fc1c33bd02f0417aa22201403c2ca45e5be36cdf
+PASS   BusDeviceTest.roomAndPreferencesContracts
+PASS   BusDeviceTest.separateNotificationChannels
+PASS   BusDeviceTest.packagedCalendarIsReadable
+PASS   BusDeviceTest.temporaryModeExpiresInThirtyMinutesAndStaleStopCannotCloseReplacement
+PASS   CameraOverlayTest.hyperOsExtensionContainsPictureAndTheOriginalStopAction
+PASS   CameraOverlayTest.overlayCentersAroundCutoutFollowsAdjustmentsAndReleasesTheInset
+PASS   LiveCommuteTest.realEncryptedRoundTrip
+PASS   LiveCommuteTest.realClockAlarmStartsAndEndsWhenAppIsInBackground
+PASS   RearScreenTest.reconnectsToResizedRearScreenAndRespectsBothCameraPositions
+PASS   SubscriptionFlowTest.pickDirectionEditRejectOverlapToggleAndDelete
+PASS   TimeWheelTest.scrollInBothDirectionsSwitchEndpointAndCancel
+PASS   TimeWheelTest.enforcesSameDayAndMaxDurationAndAppliesBothTimesTogether
+PASS   TimeWheelTest.rotationKeepsTheMinuteAndTheActiveEndpoint
+PASS   UsageGuideTest.interactiveExamplesAndFaqSurvivePermissionRoundTripWithoutStartingMonitoring
+PASS   UsageGuideTest.startNewRuleAndReturnWithoutWritingOne
+PASS   UsageGuideTest.clockIsVisibleInBothPreviewsAndSettingsReturnToCorrectTab
+Time: 235.119 s   OK (16 tests)
+16:34:01.802   Scheduled 16:35 until 16:36
+16:35:01.677   Running: APPROACHING, 21 min
+16:36:00.161   Stopped automatically. Notifications cleared.
+16:36:05.981   Secondary display 5, rear-976x596-left.png, 31511 lit pixels, camera area clear, time 16:36, 3813 clock pixels
+16:37:01.208   Secondary display 5, rear-976x596-left-minute.png, 31213 lit pixels, camera area clear, time 16:37, 3515 clock pixels
+16:37:02.397   Secondary display 5, rear-976x596-left-controls.png, 82433 lit pixels, camera area clear, time 16:37, 3515 clock pixels
+16:37:04.726   Secondary display 6, rear-800x480-right.png, 25755 lit pixels, camera area clear, time 16:37, 2432 clock pixels
+16:37:07.054   Secondary display 7, rear-904x572-left.png, 32167 lit pixels, camera area clear, time 16:37, 3048 clock pixels

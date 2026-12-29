@@ -1,0 +1,141 @@
+testDebugUnitTest
+tests=57  errors=0  failures=0  skipped=0
+
+com.suzhou.bussentinel.data.api.BusApiContractTest   2026-12-29T09:18:49 UTC
+  PASS  realHttpHeadersCompressionQueriesAndResponseNonce   0.573s
+  PASS  segmentBeatsRouteAndAmbiguousDirectionFailsClosed   0.001s
+  PASS  serverFailureNotEmptySuccess   0.002s
+  PASS  acceptsMixedTypesAndUnknownFields   0.005s
+com.suzhou.bussentinel.data.api.SuzhouBusDecryptorTest   2026-12-29T09:18:50 UTC
+  PASS  rejectsNonBlockIv   0.001s
+  PASS  missingResponseHeadersHaveActionableNames   0.002s
+  PASS  knownCiphertextIsByteExact   0.008s
+com.suzhou.bussentinel.domain.logic.AlertDeduplicatorTest   2026-12-29T09:18:50 UTC
+  PASS  exactSequenceAndClosestTime   0.027s
+  PASS  arrivingTreatedAsZeroOffNeverAlerts   0.0s
+  PASS  stationThresholdAndTwoStopJump   0.0s
+  PASS  resetTracksSmallestMinuteAndExactFourMinuteChange   0.001s
+  PASS  missingAndWaitingResetButNetworkFailureDoesNot   0.0s
+com.suzhou.bussentinel.domain.logic.BusStateEvaluatorTest   2026-12-29T09:18:50 UTC
+  PASS  allSevenStatesAndText   0.006s
+  PASS  oneDepartureDoesNotProduceTwoForecasts   0.001s
+  PASS  walkingDisabledKeepsFirst   0.0s
+  PASS  serviceBoundariesAreInclusive   0.001s
+  PASS  urgencyIncludesZeroAndTwoAndAppliesToSecond   0.001s
+  PASS  waitingForDepartureReplacesMissingSecond   0.0s
+  PASS  walkFiveBusSixLeavesOneMinute   0.001s
+  PASS  walkFiveBusThreeFocusesFourteen   0.0s
+com.suzhou.bussentinel.domain.logic.NextAlarmCalculatorTest   2026-12-29T09:18:50 UTC
+  PASS  makeupSaturdayRequiresFullWeekdayMaskOrExplicitDay   0.012s
+  PASS  weekdayAdvancesStrictlyIntoFuture   0.002s
+  PASS  nationalHolidaysSkippedBothYears   0.002s
+  PASS  fridaySkipsWeekend   0.001s
+  PASS  disabledAndNoDayWithinFourteenDays   0.006s
+  PASS  skipOffOnlyLooksAtWeekdayAndUnknownYearsFallBack   0.002s
+  PASS  snoozeOnlyAppliesToOneDateAndEndIsExclusive   0.001s
+com.suzhou.bussentinel.domain.logic.PolicyTest   2026-12-29T09:18:50 UTC
+  PASS  compactTitleRetainsBranchAndDeduplicatesDirection   0.004s
+  PASS  staleAfterThirdFailurePreservesValuesRecovers   0.001s
+  PASS  overlapOnlyOnSharedDayAndEnabledWindow   0.001s
+  PASS  allFieldLimitsAreEnforced   0.0s
+  PASS  blockedOrPreviewNotificationsDoNotConsumeTheFirstEligibleAlert   0.001s
+  PASS  intervalsFollowDisplayAndProximity   0.0s
+com.suzhou.bussentinel.overlay.IslandContentTest   2026-12-29T09:18:50 UTC
+  PASS  loadingOrFailedQueriesNeverAdvertiseAStaleArrival   0.001s
+  PASS  templateHasSeparateRouteAndArrivalAndReferencesNotificationResources   0.008s
+  PASS  unusualRouteAndStationStringsStayWithinTheLocalProtocolBudget   0.001s
+  PASS  templateUsesSecondsForTheIslandButMinutesForNotifications   0.002s
+  PASS  nativeModeRequiresBothProtocolAndPermission   0.001s
+  PASS  handlesSecondBusUrgencyPendingDepartureAndTimeWithSeconds   0.001s
+com.suzhou.bussentinel.overlay.IslandGeometryTest   2026-12-29T09:18:50 UTC
+  PASS  manualCenterOnlyForPortraitAndMovableModeIsAlwaysIndependent   0.002s
+  PASS  exactContourOverridesReservedBounds   0.0s
+  PASS  commonScreenDensitiesKeepTheWingsInsideTheStatusBarAndClearOfIcons   0.0s
+  PASS  avoidsNotchesAndUnknownHoles   0.001s
+  PASS  calibrationMovesOnlyYAndWidensOnlyTheBlackCenter   0.0s
+  PASS  legacyBoundsAndMissingContourStillProvideAnAnchor   0.0s
+com.suzhou.bussentinel.rear.RearDisplayPolicyTest   2026-12-29T09:18:50 UTC
+  PASS  excludesDefaultDisplaysAndCasting   0.001s
+  PASS  acceptsInternalDisplayWithRotatedOrDifferentSizes   0.0s
+com.suzhou.bussentinel.rear.RearSessionTest   2026-12-29T09:18:50 UTC
+  PASS  repeatedDismissalsBringBackTheSamePanelWithoutPollingWhileVisible   0.12s
+  PASS  lostAcknowledgementGetsOnlyOneRetry   0.004s
+  PASS  disablingOrStoppingCancelsEvenAnImminentReturn   0.006s
+  PASS  sleepingAndRemovedDisplaysCancelWorkAndNewPanelIsCheckedOnce   0.006s
+  PASS  repeatedImmediateEvictionsAreLimitedUntilStableAgain   0.012s
+  PASS  previewCanCloseWhileIdleAndIsReplacedWhenMonitoringStarts   0.005s
+  PASS  explicitRejectionNeverRetries   0.003s
+  PASS  existingInstallDefaultsToPersistentOnlyForAnActiveMatchingSession   0.001s
+  PASS  transientLossAndWindowReplacementDoNotRelaunch   0.004s
+  PASS  automaticWithoutPersistenceOpensOnceAndStaysDismissed   0.004s
+
+testReleaseUnitTest
+tests=57  errors=0  failures=0  skipped=0
+
+com.suzhou.bussentinel.data.api.BusApiContractTest   2026-12-29T09:18:51 UTC
+  PASS  realHttpHeadersCompressionQueriesAndResponseNonce   0.357s
+  PASS  segmentBeatsRouteAndAmbiguousDirectionFailsClosed   0.003s
+  PASS  serverFailureNotEmptySuccess   0.001s
+  PASS  acceptsMixedTypesAndUnknownFields   0.004s
+com.suzhou.bussentinel.data.api.SuzhouBusDecryptorTest   2026-12-29T09:18:52 UTC
+  PASS  rejectsNonBlockIv   0.0s
+  PASS  missingResponseHeadersHaveActionableNames   0.0s
+  PASS  knownCiphertextIsByteExact   0.004s
+com.suzhou.bussentinel.domain.logic.AlertDeduplicatorTest   2026-12-29T09:18:52 UTC
+  PASS  exactSequenceAndClosestTime   0.01s
+  PASS  arrivingTreatedAsZeroOffNeverAlerts   0.001s
+  PASS  stationThresholdAndTwoStopJump   0.0s
+  PASS  resetTracksSmallestMinuteAndExactFourMinuteChange   0.001s
+  PASS  missingAndWaitingResetButNetworkFailureDoesNot   0.0s
+com.suzhou.bussentinel.domain.logic.BusStateEvaluatorTest   2026-12-29T09:18:52 UTC
+  PASS  allSevenStatesAndText   0.003s
+  PASS  oneDepartureDoesNotProduceTwoForecasts   0.0s
+  PASS  walkingDisabledKeepsFirst   0.0s
+  PASS  serviceBoundariesAreInclusive   0.0s
+  PASS  urgencyIncludesZeroAndTwoAndAppliesToSecond   0.0s
+  PASS  waitingForDepartureReplacesMissingSecond   0.0s
+  PASS  walkFiveBusSixLeavesOneMinute   0.0s
+  PASS  walkFiveBusThreeFocusesFourteen   0.0s
+com.suzhou.bussentinel.domain.logic.NextAlarmCalculatorTest   2026-12-29T09:18:52 UTC
+  PASS  makeupSaturdayRequiresFullWeekdayMaskOrExplicitDay   0.008s
+  PASS  weekdayAdvancesStrictlyIntoFuture   0.002s
+  PASS  nationalHolidaysSkippedBothYears   0.002s
+  PASS  fridaySkipsWeekend   0.001s
+  PASS  disabledAndNoDayWithinFourteenDays   0.004s
+  PASS  skipOffOnlyLooksAtWeekdayAndUnknownYearsFallBack   0.001s
+  PASS  snoozeOnlyAppliesToOneDateAndEndIsExclusive   0.001s
+com.suzhou.bussentinel.domain.logic.PolicyTest   2026-12-29T09:18:52 UTC
+  PASS  compactTitleRetainsBranchAndDeduplicatesDirection   0.004s
+  PASS  staleAfterThirdFailurePreservesValuesRecovers   0.001s
+  PASS  overlapOnlyOnSharedDayAndEnabledWindow   0.001s
+  PASS  allFieldLimitsAreEnforced   0.0s
+  PASS  blockedOrPreviewNotificationsDoNotConsumeTheFirstEligibleAlert   0.0s
+  PASS  intervalsFollowDisplayAndProximity   0.001s
+com.suzhou.bussentinel.overlay.IslandContentTest   2026-12-29T09:18:52 UTC
+  PASS  loadingOrFailedQueriesNeverAdvertiseAStaleArrival   0.001s
+  PASS  templateHasSeparateRouteAndArrivalAndReferencesNotificationResources   0.007s
+  PASS  unusualRouteAndStationStringsStayWithinTheLocalProtocolBudget   0.001s
+  PASS  templateUsesSecondsForTheIslandButMinutesForNotifications   0.002s
+  PASS  nativeModeRequiresBothProtocolAndPermission   0.0s
+  PASS  handlesSecondBusUrgencyPendingDepartureAndTimeWithSeconds   0.001s
+com.suzhou.bussentinel.overlay.IslandGeometryTest   2026-12-29T09:18:52 UTC
+  PASS  manualCenterOnlyForPortraitAndMovableModeIsAlwaysIndependent   0.002s
+  PASS  exactContourOverridesReservedBounds   0.0s
+  PASS  commonScreenDensitiesKeepTheWingsInsideTheStatusBarAndClearOfIcons   0.001s
+  PASS  avoidsNotchesAndUnknownHoles   0.0s
+  PASS  calibrationMovesOnlyYAndWidensOnlyTheBlackCenter   0.0s
+  PASS  legacyBoundsAndMissingContourStillProvideAnAnchor   0.0s
+com.suzhou.bussentinel.rear.RearDisplayPolicyTest   2026-12-29T09:18:52 UTC
+  PASS  excludesDefaultDisplaysAndCasting   0.0s
+  PASS  acceptsInternalDisplayWithRotatedOrDifferentSizes   0.001s
+com.suzhou.bussentinel.rear.RearSessionTest   2026-12-29T09:18:52 UTC
+  PASS  repeatedDismissalsBringBackTheSamePanelWithoutPollingWhileVisible   0.093s
+  PASS  lostAcknowledgementGetsOnlyOneRetry   0.003s
+  PASS  disablingOrStoppingCancelsEvenAnImminentReturn   0.005s
+  PASS  sleepingAndRemovedDisplaysCancelWorkAndNewPanelIsCheckedOnce   0.006s
+  PASS  repeatedImmediateEvictionsAreLimitedUntilStableAgain   0.011s
+  PASS  previewCanCloseWhileIdleAndIsReplacedWhenMonitoringStarts   0.003s
+  PASS  explicitRejectionNeverRetries   0.002s
+  PASS  existingInstallDefaultsToPersistentOnlyForAnActiveMatchingSession   0.001s
+  PASS  transientLossAndWindowReplacementDoNotRelaunch   0.003s
+  PASS  automaticWithoutPersistenceOpensOnceAndStaysDismissed   0.004s

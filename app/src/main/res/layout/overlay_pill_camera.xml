@@ -1,0 +1,14 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content" android:layout_height="34dp"
+    android:orientation="horizontal" android:layoutDirection="ltr"
+    android:gravity="center_vertical" android:clickable="true" android:focusable="true">
+    <TextView android:id="@+id/islandRoute" style="@style/OverlayText"
+        android:layout_width="66dp" android:layout_height="match_parent"
+        android:paddingStart="8dp" android:paddingEnd="0dp" android:drawablePadding="2dp"
+        android:gravity="center" android:textStyle="bold" android:includeFontPadding="false"/>
+    <Space android:id="@+id/cameraGap" android:layout_width="36dp" android:layout_height="match_parent"/>
+    <TextView android:id="@+id/islandArrival" style="@style/OverlayText"
+        android:layout_width="66dp" android:layout_height="match_parent"
+        android:paddingStart="0dp" android:paddingEnd="9dp"
+        android:gravity="center" android:textStyle="bold" android:includeFontPadding="false"/>
+</LinearLayout>

@@ -1,0 +1,38 @@
+RearScreenTest, 976 x 596. First dismissal by BACK, next four by finishAndRemoveTask().
+Time measured from disappearance to the next resumed window, before waiting for screenshot stability.
+
+API 29   Display #4
+944 ms   946 ms   947 ms   954 ms   939 ms
+before      c96b3d9a751c2eb4e4eba176a261f20430a50f481b9775e28d3d97fe0ada48b7  changed bounds: None
+return-0    c96b3d9a751c2eb4e4eba176a261f20430a50f481b9775e28d3d97fe0ada48b7  changed bounds: None
+return-1    c96b3d9a751c2eb4e4eba176a261f20430a50f481b9775e28d3d97fe0ada48b7  changed bounds: None
+return-2    c96b3d9a751c2eb4e4eba176a261f20430a50f481b9775e28d3d97fe0ada48b7  changed bounds: None
+return-3    c96b3d9a751c2eb4e4eba176a261f20430a50f481b9775e28d3d97fe0ada48b7  changed bounds: None
+return-4    c96b3d9a751c2eb4e4eba176a261f20430a50f481b9775e28d3d97fe0ada48b7  changed bounds: None
+
+API 35   Display #12
+993 ms   959 ms   986 ms   996 ms   983 ms
+before      01b460069f4f38dd2ea54c5f95dd70bf2ae6ca359fbcebfde3ebc7f57a6cdd92  changed bounds: None
+return-0    01b460069f4f38dd2ea54c5f95dd70bf2ae6ca359fbcebfde3ebc7f57a6cdd92  changed bounds: None
+return-1    01b460069f4f38dd2ea54c5f95dd70bf2ae6ca359fbcebfde3ebc7f57a6cdd92  changed bounds: None
+return-2    01b460069f4f38dd2ea54c5f95dd70bf2ae6ca359fbcebfde3ebc7f57a6cdd92  changed bounds: None
+return-3    01b460069f4f38dd2ea54c5f95dd70bf2ae6ca359fbcebfde3ebc7f57a6cdd92  changed bounds: None
+return-4    01b460069f4f38dd2ea54c5f95dd70bf2ae6ca359fbcebfde3ebc7f57a6cdd92  changed bounds: None
+
+API 36   Display #5
+941 ms   965 ms   953 ms   963 ms   970 ms
+before      a596b59336836d222914e24edef6e7c7a99a16dd7847967cf459aeabf4e95555  changed bounds: None
+return-0    a596b59336836d222914e24edef6e7c7a99a16dd7847967cf459aeabf4e95555  changed bounds: None
+return-1    a596b59336836d222914e24edef6e7c7a99a16dd7847967cf459aeabf4e95555  changed bounds: None
+return-2    a596b59336836d222914e24edef6e7c7a99a16dd7847967cf459aeabf4e95555  changed bounds: None
+return-3    a596b59336836d222914e24edef6e7c7a99a16dd7847967cf459aeabf4e95555  changed bounds: None
+return-4    a596b59336836d222914e24edef6e7c7a99a16dd7847967cf459aeabf4e95555  changed bounds: None
+
+API 37   Display #5
+968 ms   978 ms   994 ms   952 ms   955 ms
+before      695bf39e95ee55e7db7ac006c4171c02d3b686e2baab86ef5faa5e0496b43576  changed bounds: None
+return-0    695bf39e95ee55e7db7ac006c4171c02d3b686e2baab86ef5faa5e0496b43576  changed bounds: None
+return-1    695bf39e95ee55e7db7ac006c4171c02d3b686e2baab86ef5faa5e0496b43576  changed bounds: None
+return-2    695bf39e95ee55e7db7ac006c4171c02d3b686e2baab86ef5faa5e0496b43576  changed bounds: None
+return-3    695bf39e95ee55e7db7ac006c4171c02d3b686e2baab86ef5faa5e0496b43576  changed bounds: None
+return-4    695bf39e95ee55e7db7ac006c4171c02d3b686e2baab86ef5faa5e0496b43576  changed bounds: None

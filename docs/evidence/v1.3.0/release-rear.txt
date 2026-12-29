@@ -1,0 +1,234 @@
+Android 15 / API 35, 2026-12-29 Asia/Shanghai. Release, installed APKs matched SHA-256.
+adb shell dumpsys activity activities + services and dumpsys power
+Secondary display 976 x 596. Display #0 is the primary display.
+No resumed activity for the rear panel indicates that the card is absent.
+
+1.2.0, route 28, back on the secondary display
+17:09:00  Before
+Display #2
+  com.suzhou.bussentinel/.rear.RearActivity t9
+Display #0
+  com.suzhou.bussentinel/.ui.MainActivity t8
+isForeground=true foregroundId=71
+17:09:04  Back+4s
+Display #0
+  com.suzhou.bussentinel/.ui.MainActivity t8
+Display #2
+isForeground=true foregroundId=71
+17:09:18  AfterWait
+Display #0
+  com.suzhou.bussentinel/.ui.MainActivity t8
+Display #2
+isForeground=true foregroundId=71
+17:09:20  AfterStop
+Display #0
+  com.suzhou.bussentinel/.ui.MainActivity t8
+
+1.3.0, temporary route 28 followed by scheduled route 47
+17:23:02  Activated
+Display #2
+  com.suzhou.bussentinel/.rear.RearActivity t12
+Display #0
+  com.suzhou.bussentinel/.ui.MainActivity t11
+isForeground=true foregroundId=71
+17:23:18  Back
+Display #0
+  com.suzhou.bussentinel/.ui.MainActivity t11
+Display #2
+isForeground=true foregroundId=71
+17:23:19  Recovered
+Display #2
+  com.suzhou.bussentinel/.rear.RearActivity t13
+Display #0
+  com.suzhou.bussentinel/.ui.MainActivity t11
+isForeground=true foregroundId=71
+17:23:22  Home
+Display #0
+  com.google.android.apps.nexuslauncher/.NexusLauncherActivity t9
+Display #2
+  com.suzhou.bussentinel/.rear.RearActivity t13
+isForeground=true foregroundId=71
+17:23:22  Home_Back
+Display #0
+  com.google.android.apps.nexuslauncher/.NexusLauncherActivity t9
+Display #2
+isForeground=true foregroundId=71
+17:23:24  Home_Recovered
+Display #2
+  com.suzhou.bussentinel/.rear.RearActivity t14
+Display #0
+  com.google.android.apps.nexuslauncher/.NexusLauncherActivity t9
+isForeground=true foregroundId=71
+17:23:47  Back_Then_Sleep
+Display #2
+Display #0
+isForeground=true foregroundId=71
+mWakefulness=Asleep
+17:23:49  Awake
+Display #2
+  com.suzhou.bussentinel/.rear.RearActivity t15
+Display #0
+  com.google.android.apps.nexuslauncher/.NexusLauncherActivity t9
+isForeground=true foregroundId=71
+mWakefulness=Awake
+17:24:11  Boarded
+Display #0
+  com.google.android.apps.nexuslauncher/.NexusLauncherActivity t9
+Display #2
+17:24:36  StillStopped
+Display #0
+  com.google.android.apps.nexuslauncher/.NexusLauncherActivity t9
+Display #2
+17:28:38  WaitingForSchedule
+Display #0
+  com.google.android.apps.nexuslauncher/.NexusLauncherActivity t9
+Display #3
+17:29:18  AutoStarted
+Display #3
+  com.suzhou.bussentinel/.rear.RearActivity t16
+Display #0
+  com.google.android.apps.nexuslauncher/.NexusLauncherActivity t9
+isForeground=true foregroundId=71
+17:29:19  AutoBack
+Display #0
+  com.google.android.apps.nexuslauncher/.NexusLauncherActivity t9
+Display #3
+isForeground=true foregroundId=71
+17:29:21  AutoReturn
+Display #3
+  com.suzhou.bussentinel/.rear.RearActivity t17
+Display #0
+  com.google.android.apps.nexuslauncher/.NexusLauncherActivity t9
+isForeground=true foregroundId=71
+17:30:14  AutoEnded
+Display #0
+  com.google.android.apps.nexuslauncher/.NexusLauncherActivity t9
+Display #3
+
+App-requested finish -> next onResume, as reported by Android (not frame latency)
+17:23:17.906 -> 17:23:18.895  989 ms
+17:23:22.371 -> 17:23:23.455  1084 ms
+17:23:43.127 -> 17:23:44.170  1043 ms
+17:29:19.625 -> 17:29:20.641  1016 ms
+
+Android events buffer, only com.suzhou.bussentinel.rear.RearActivity
+17:22:59.927  wm_create_activity  [0,214933829,12,com.suzhou.bussentinel/.rear.RearActivity,NULL,NULL,NULL,276889600]
+17:22:59.978  wm_on_resume_called  [214933829,com.suzhou.bussentinel.rear.RearActivity,RESUME_ACTIVITY,2]
+17:23:17.906  wm_finish_activity  [0,214933829,12,com.suzhou.bussentinel/.rear.RearActivity,app-request]
+17:23:17.923  wm_destroy_activity  [0,214933829,12,com.suzhou.bussentinel/.rear.RearActivity,finish-imm:completePausedLocked]
+17:23:18.859  wm_create_activity  [0,152565811,13,com.suzhou.bussentinel/.rear.RearActivity,NULL,NULL,NULL,276889600]
+17:23:18.895  wm_on_resume_called  [152565811,com.suzhou.bussentinel.rear.RearActivity,RESUME_ACTIVITY,1]
+17:23:22.371  wm_finish_activity  [0,152565811,13,com.suzhou.bussentinel/.rear.RearActivity,app-request]
+17:23:22.393  wm_destroy_activity  [0,152565811,13,com.suzhou.bussentinel/.rear.RearActivity,finish-imm:completePausedLocked]
+17:23:23.365  wm_create_activity  [0,128117227,14,com.suzhou.bussentinel/.rear.RearActivity,NULL,NULL,NULL,276889600]
+17:23:23.455  wm_on_resume_called  [128117227,com.suzhou.bussentinel.rear.RearActivity,RESUME_ACTIVITY,1]
+17:23:43.127  wm_finish_activity  [0,128117227,14,com.suzhou.bussentinel/.rear.RearActivity,app-request]
+17:23:43.133  wm_destroy_activity  [0,128117227,14,com.suzhou.bussentinel/.rear.RearActivity,finish-imm:completePausedLocked]
+17:23:44.113  wm_create_activity  [0,203131478,15,com.suzhou.bussentinel/.rear.RearActivity,NULL,NULL,NULL,276889600]
+17:23:44.170  wm_on_resume_called  [203131478,com.suzhou.bussentinel.rear.RearActivity,RESUME_ACTIVITY,15]
+17:23:47.660  wm_resume_activity  [0,203131478,15,com.suzhou.bussentinel/.rear.RearActivity]
+17:23:47.672  wm_on_resume_called  [203131478,com.suzhou.bussentinel.rear.RearActivity,RESUME_ACTIVITY,1]
+17:24:07.560  wm_finish_activity  [0,203131478,15,com.suzhou.bussentinel/.rear.RearActivity,finish-activity]
+17:24:07.588  wm_destroy_activity  [0,203131478,15,com.suzhou.bussentinel/.rear.RearActivity,finish-imm:completePausedLocked]
+17:29:00.264  wm_create_activity  [0,223444253,16,com.suzhou.bussentinel/.rear.RearActivity,NULL,NULL,NULL,276889600]
+17:29:00.763  wm_on_resume_called  [223444253,com.suzhou.bussentinel.rear.RearActivity,RESUME_ACTIVITY,0]
+17:29:19.625  wm_finish_activity  [0,223444253,16,com.suzhou.bussentinel/.rear.RearActivity,app-request]
+17:29:19.635  wm_destroy_activity  [0,223444253,16,com.suzhou.bussentinel/.rear.RearActivity,finish-imm:completePausedLocked]
+17:29:20.588  wm_create_activity  [0,167031383,17,com.suzhou.bussentinel/.rear.RearActivity,NULL,NULL,NULL,276889600]
+17:29:20.641  wm_on_resume_called  [167031383,com.suzhou.bussentinel.rear.RearActivity,RESUME_ACTIVITY,0]
+17:30:00.056  wm_finish_activity  [0,167031383,17,com.suzhou.bussentinel/.rear.RearActivity,finish-activity]
+17:30:00.084  wm_destroy_activity  [0,167031383,17,com.suzhou.bussentinel/.rear.RearActivity,finish-imm:completePausedLocked]
+
+Upgrade 1.2.0 -> 1.3.0: identical subscription page pixels, rectangle (0,200)-(1080,2200).
+
+API 36, route 28, Release
+Back to onResume on secondary display: 1080 ms
+12-29 17:43:57.451  3436  3436 I wm_on_resume_called: [90291039,com.suzhou.bussentinel.rear.RearActivity,RESUME_ACTIVITY,1]
+12-29 17:44:23.096   637  1868 I wm_finish_activity: [0,90291039,56,com.suzhou.bussentinel/.rear.RearActivity,app-request]
+12-29 17:44:24.176  3436  3436 I wm_on_resume_called: [67156275,com.suzhou.bussentinel.rear.RearActivity,RESUME_ACTIVITY,1]
+17:44:22  ReleaseOnHome
+Display #0
+  com.android.launcher3/.uioverrides.QuickstepLauncher t7
+Display #10
+  com.suzhou.bussentinel/.rear.RearActivity t56
+isForeground=true foregroundId=71
+17:44:23  ReleaseBack
+Display #0
+  com.android.launcher3/.uioverrides.QuickstepLauncher t7
+Display #10
+isForeground=true foregroundId=71
+17:44:25  ReleaseReturn
+Display #10
+  com.suzhou.bussentinel/.rear.RearActivity t57
+Display #0
+  com.android.launcher3/.uioverrides.QuickstepLauncher t7
+isForeground=true foregroundId=71
+17:44:46  ReleaseStable
+Display #10
+  com.suzhou.bussentinel/.rear.RearActivity t57
+Display #0
+  com.android.launcher3/.uioverrides.QuickstepLauncher t7
+isForeground=true foregroundId=71
+17:44:48  SecondaryHome
+Display #10
+  com.suzhou.bussentinel/.rear.RearActivity t57
+Display #0
+  com.android.launcher3/.uioverrides.QuickstepLauncher t7
+isForeground=true foregroundId=71
+17:44:50  SecondaryHomeStable
+Display #10
+  com.suzhou.bussentinel/.rear.RearActivity t57
+Display #0
+  com.android.launcher3/.uioverrides.QuickstepLauncher t7
+isForeground=true foregroundId=71
+17:45:17  AfterBoarding
+Display #0
+  com.android.launcher3/.uioverrides.QuickstepLauncher t7
+Display #10
+
+API 37, route 28, Release
+Back to onResume on secondary display: 1624 ms
+12-29 17:43:58.365  3602  3602 I wm_on_resume_called: [25530599,com.suzhou.bussentinel.rear.RearActivity,RESUME_ACTIVITY,1]
+12-29 17:44:23.947   632  2661 I wm_finish_activity: [0,25530599,76,com.suzhou.bussentinel/.rear.RearActivity,app-request]
+12-29 17:44:25.571  3602  3602 I wm_on_resume_called: [1571488,com.suzhou.bussentinel.rear.RearActivity,RESUME_ACTIVITY,0]
+17:44:23  ReleaseOnHome
+Display #0
+  com.android.launcher3/.uioverrides.QuickstepLauncher t8
+Display #10
+  com.suzhou.bussentinel/.rear.RearActivity t76
+isForeground=true foregroundId=71
+17:44:24  ReleaseBack
+Display #10
+  com.android.launcher3/.secondarydisplay.SecondaryDisplayLauncher t75
+Display #0
+  com.android.launcher3/.uioverrides.QuickstepLauncher t8
+isForeground=true foregroundId=71
+17:44:26  ReleaseReturn
+Display #10
+  com.suzhou.bussentinel/.rear.RearActivity t77
+Display #0
+  com.android.launcher3/.uioverrides.QuickstepLauncher t8
+isForeground=true foregroundId=71
+17:44:47  ReleaseStable
+Display #10
+  com.suzhou.bussentinel/.rear.RearActivity t77
+Display #0
+  com.android.launcher3/.uioverrides.QuickstepLauncher t8
+isForeground=true foregroundId=71
+17:44:48  SecondaryHome
+Display #10
+  com.android.launcher3/.secondarydisplay.SecondaryDisplayLauncher t75
+Display #0
+  com.android.launcher3/.uioverrides.QuickstepLauncher t8
+isForeground=true foregroundId=71
+17:44:51  SecondaryHomeStable
+Display #10
+  com.suzhou.bussentinel/.rear.RearActivity t77
+Display #0
+  com.android.launcher3/.uioverrides.QuickstepLauncher t8
+isForeground=true foregroundId=71
+17:45:17  AfterBoarding
+Display #10
+  com.android.launcher3/.secondarydisplay.SecondaryDisplayLauncher t75
+Display #0
+  com.android.launcher3/.uioverrides.QuickstepLauncher t8

@@ -1,0 +1,91 @@
+testDebugUnitTest
+tests=35  failures=0  errors=0  skipped=0
+
+com.suzhou.bussentinel.data.api.BusApiContractTest   2026-12-29T05:02:23 UTC
+  PASS  realHttpHeadersCompressionQueriesAndResponseNonce   0.407s
+  PASS  segmentBeatsRouteAndAmbiguousDirectionFailsClosed   0.001s
+  PASS  serverFailureNotEmptySuccess   0.002s
+  PASS  acceptsMixedTypesAndUnknownFields   0.005s
+com.suzhou.bussentinel.data.api.SuzhouBusDecryptorTest   2026-12-29T05:02:23 UTC
+  PASS  rejectsNonBlockIv   0.001s
+  PASS  missingResponseHeadersHaveActionableNames   0.001s
+  PASS  knownCiphertextIsByteExact   0.003s
+com.suzhou.bussentinel.domain.logic.AlertDeduplicatorTest   2026-12-29T05:02:23 UTC
+  PASS  exactSequenceAndClosestTime   0.011s
+  PASS  arrivingTreatedAsZeroOffNeverAlerts   0.0s
+  PASS  stationThresholdAndTwoStopJump   0.0s
+  PASS  resetTracksSmallestMinuteAndExactFourMinuteChange   0.0s
+  PASS  missingAndWaitingResetButNetworkFailureDoesNot   0.0s
+com.suzhou.bussentinel.domain.logic.BusStateEvaluatorTest   2026-12-29T05:02:23 UTC
+  PASS  allSevenStatesAndText   0.003s
+  PASS  oneDepartureDoesNotProduceTwoForecasts   0.0s
+  PASS  walkingDisabledKeepsFirst   0.0s
+  PASS  serviceBoundariesAreInclusive   0.0s
+  PASS  urgencyIncludesZeroAndTwoAndAppliesToSecond   0.001s
+  PASS  waitingForDepartureReplacesMissingSecond   0.0s
+  PASS  walkFiveBusSixLeavesOneMinute   0.0s
+  PASS  walkFiveBusThreeFocusesFourteen   0.001s
+com.suzhou.bussentinel.domain.logic.NextAlarmCalculatorTest   2026-12-29T05:02:23 UTC
+  PASS  makeupSaturdayRequiresFullWeekdayMaskOrExplicitDay   0.008s
+  PASS  weekdayAdvancesStrictlyIntoFuture   0.002s
+  PASS  nationalHolidaysSkippedBothYears   0.002s
+  PASS  fridaySkipsWeekend   0.002s
+  PASS  disabledAndNoDayWithinFourteenDays   0.003s
+  PASS  skipOffOnlyLooksAtWeekdayAndUnknownYearsFallBack   0.001s
+  PASS  snoozeOnlyAppliesToOneDateAndEndIsExclusive   0.001s
+com.suzhou.bussentinel.domain.logic.PolicyTest   2026-12-29T05:02:23 UTC
+  PASS  compactTitleRetainsBranchAndDeduplicatesDirection   0.005s
+  PASS  staleAfterThirdFailurePreservesValuesRecovers   0.001s
+  PASS  overlapOnlyOnSharedDayAndEnabledWindow   0.001s
+  PASS  allFieldLimitsAreEnforced   0.0s
+  PASS  blockedOrPreviewNotificationsDoNotConsumeTheFirstEligibleAlert   0.001s
+  PASS  intervalsFollowDisplayAndProximity   0.0s
+com.suzhou.bussentinel.rear.RearDisplayPolicyTest   2026-12-29T05:02:23 UTC
+  PASS  excludesDefaultDisplaysAndCasting   0.0s
+  PASS  acceptsInternalDisplayWithRotatedOrDifferentSizes   0.0s
+
+testReleaseUnitTest
+tests=35  failures=0  errors=0  skipped=0
+
+com.suzhou.bussentinel.data.api.BusApiContractTest   2026-12-29T05:02:24 UTC
+  PASS  realHttpHeadersCompressionQueriesAndResponseNonce   0.373s
+  PASS  segmentBeatsRouteAndAmbiguousDirectionFailsClosed   0.001s
+  PASS  serverFailureNotEmptySuccess   0.001s
+  PASS  acceptsMixedTypesAndUnknownFields   0.004s
+com.suzhou.bussentinel.data.api.SuzhouBusDecryptorTest   2026-12-29T05:02:24 UTC
+  PASS  rejectsNonBlockIv   0.0s
+  PASS  missingResponseHeadersHaveActionableNames   0.0s
+  PASS  knownCiphertextIsByteExact   0.004s
+com.suzhou.bussentinel.domain.logic.AlertDeduplicatorTest   2026-12-29T05:02:24 UTC
+  PASS  exactSequenceAndClosestTime   0.01s
+  PASS  arrivingTreatedAsZeroOffNeverAlerts   0.0s
+  PASS  stationThresholdAndTwoStopJump   0.0s
+  PASS  resetTracksSmallestMinuteAndExactFourMinuteChange   0.001s
+  PASS  missingAndWaitingResetButNetworkFailureDoesNot   0.0s
+com.suzhou.bussentinel.domain.logic.BusStateEvaluatorTest   2026-12-29T05:02:24 UTC
+  PASS  allSevenStatesAndText   0.004s
+  PASS  oneDepartureDoesNotProduceTwoForecasts   0.001s
+  PASS  walkingDisabledKeepsFirst   0.0s
+  PASS  serviceBoundariesAreInclusive   0.001s
+  PASS  urgencyIncludesZeroAndTwoAndAppliesToSecond   0.0s
+  PASS  waitingForDepartureReplacesMissingSecond   0.001s
+  PASS  walkFiveBusSixLeavesOneMinute   0.0s
+  PASS  walkFiveBusThreeFocusesFourteen   0.0s
+com.suzhou.bussentinel.domain.logic.NextAlarmCalculatorTest   2026-12-29T05:02:25 UTC
+  PASS  makeupSaturdayRequiresFullWeekdayMaskOrExplicitDay   0.008s
+  PASS  weekdayAdvancesStrictlyIntoFuture   0.002s
+  PASS  nationalHolidaysSkippedBothYears   0.002s
+  PASS  fridaySkipsWeekend   0.002s
+  PASS  disabledAndNoDayWithinFourteenDays   0.005s
+  PASS  skipOffOnlyLooksAtWeekdayAndUnknownYearsFallBack   0.002s
+  PASS  snoozeOnlyAppliesToOneDateAndEndIsExclusive   0.001s
+com.suzhou.bussentinel.domain.logic.PolicyTest   2026-12-29T05:02:25 UTC
+  PASS  compactTitleRetainsBranchAndDeduplicatesDirection   0.004s
+  PASS  staleAfterThirdFailurePreservesValuesRecovers   0.001s
+  PASS  overlapOnlyOnSharedDayAndEnabledWindow   0.001s
+  PASS  allFieldLimitsAreEnforced   0.001s
+  PASS  blockedOrPreviewNotificationsDoNotConsumeTheFirstEligibleAlert   0.0s
+  PASS  intervalsFollowDisplayAndProximity   0.0s
+com.suzhou.bussentinel.rear.RearDisplayPolicyTest   2026-12-29T05:02:25 UTC
+  PASS  excludesDefaultDisplaysAndCasting   0.0s
+  PASS  acceptsInternalDisplayWithRotatedOrDifferentSizes   0.0s

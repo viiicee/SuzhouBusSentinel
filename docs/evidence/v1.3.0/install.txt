@@ -1,0 +1,79 @@
+API 29 clean install
+Performing Streamed Install
+Success
+Matched APK on emulator-5582 dist/SuzhouBusSentinel-1.3.0-release.apk 45fb5cbf808e0fd55912ca77076c5d4bf7d87d55b20bae3885c0fd66b4c8edff
+
+    versionCode=4 minSdk=29 targetSdk=35
+    versionName=1.3.0
+    firstInstallTime=2026-12-29 17:27:53
+    lastUpdateTime=2026-12-29 17:27:53
+
+Starting: Intent { cmp=com.suzhou.bussentinel/.ui.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.suzhou.bussentinel/.ui.MainActivity
+TotalTime: 2290
+WaitTime: 2297
+Complete
+
+API 35 before upgrade
+Matched APK on emulator-5584 dist/SuzhouBusSentinel-1.2.0-release.apk 6b4df419da27b866d213722f659d53361d39d1bdbebb30a688596278bcb3044c
+
+    versionCode=3 minSdk=29 targetSdk=35
+    versionName=1.2.0
+    lastUpdateTime=2026-12-29 17:07:49
+      firstInstallTime=2026-12-29 17:07:49
+
+API 35 update in place
+Performing Streamed Install
+Success
+Matched APK on emulator-5584 dist/SuzhouBusSentinel-1.3.0-release.apk 45fb5cbf808e0fd55912ca77076c5d4bf7d87d55b20bae3885c0fd66b4c8edff
+
+    versionCode=4 minSdk=29 targetSdk=35
+    versionName=1.3.0
+    lastUpdateTime=2026-12-29 17:22:17
+      firstInstallTime=2026-12-29 17:07:49
+
+Starting: Intent { cmp=com.suzhou.bussentinel/.ui.MainActivity }
+Status: ok
+LaunchState: WARM
+Activity: com.suzhou.bussentinel/.ui.MainActivity
+TotalTime: 1739
+WaitTime: 1741
+Complete
+
+API 36 clean install
+Performing Streamed Install
+Success
+Matched APK on emulator-5588 dist/SuzhouBusSentinel-1.3.0-release.apk 45fb5cbf808e0fd55912ca77076c5d4bf7d87d55b20bae3885c0fd66b4c8edff
+
+    versionCode=4 minSdk=29 targetSdk=35
+    versionName=1.3.0
+    lastUpdateTime=2026-12-29 17:42:37
+      firstInstallTime=2026-12-29 17:42:37
+
+Starting: Intent { cmp=com.suzhou.bussentinel/.ui.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.suzhou.bussentinel/.ui.MainActivity
+TotalTime: 733
+WaitTime: 736
+Complete
+
+API 37 clean install
+Performing Streamed Install
+Success
+Matched APK on emulator-5586 dist/SuzhouBusSentinel-1.3.0-release.apk 45fb5cbf808e0fd55912ca77076c5d4bf7d87d55b20bae3885c0fd66b4c8edff
+
+    versionCode=4 minSdk=29 targetSdk=35
+    versionName=1.3.0
+    lastUpdateTime=2026-12-29 17:42:38
+      firstInstallTime=2026-12-29 17:42:38
+
+Starting: Intent { cmp=com.suzhou.bussentinel/.ui.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.suzhou.bussentinel/.ui.MainActivity
+TotalTime: 758
+WaitTime: 760
+Complete

@@ -1,0 +1,121 @@
+Android instrumentation   AndroidJUnitRunner
+Date 2026-12-29   Asia/Shanghai   dedicated Android Virtual Devices
+
+Android 10 (API 29)
+PASS  BusDeviceTest.roomAndPreferencesContracts
+PASS  BusDeviceTest.separateNotificationChannels
+PASS  BusDeviceTest.packagedCalendarIsReadable
+PASS  BusDeviceTest.temporaryModeExpiresInThirtyMinutesAndStaleStopCannotCloseReplacement
+PASS  LiveCommuteTest.realEncryptedRoundTrip
+PASS  LiveCommuteTest.realClockAlarmStartsAndEndsWhenAppIsInBackground
+PASS  RearScreenTest.reconnectsToResizedRearScreenAndRespectsBothCameraPositions
+PASS  SubscriptionFlowTest.pickDirectionEditRejectOverlapToggleAndDelete
+OK (8 tests)   Time: 103.33s
+
+13:03:41.767   Scheduled 13:04 until 13:05
+13:04:01.118   Running: APPROACHING, 12 min
+13:05:00.122   Stopped automatically. Notifications cleared.
+13:05:05.074   Secondary display 1, rear-976x596-left.png, 23332 lit pixels, camera area clear
+13:05:07.402   Secondary display 2, rear-800x480-right.png, 19693 lit pixels, camera area clear
+13:05:09.689   Secondary display 3, rear-904x572-left.png, 24900 lit pixels, camera area clear
+
+Android 15 (API 35)
+PASS  BusDeviceTest.roomAndPreferencesContracts
+PASS  BusDeviceTest.separateNotificationChannels
+PASS  BusDeviceTest.packagedCalendarIsReadable
+PASS  BusDeviceTest.temporaryModeExpiresInThirtyMinutesAndStaleStopCannotCloseReplacement
+PASS  LiveCommuteTest.realEncryptedRoundTrip
+PASS  LiveCommuteTest.realClockAlarmStartsAndEndsWhenAppIsInBackground
+PASS  RearScreenTest.reconnectsToResizedRearScreenAndRespectsBothCameraPositions
+PASS  SubscriptionFlowTest.pickDirectionEditRejectOverlapToggleAndDelete
+OK (8 tests)   Time: 122.43s
+
+13:05:31.739   Scheduled 13:06 until 13:07
+13:06:01.246   Running: APPROACHING, 12 min
+13:07:00.143   Stopped automatically. Notifications cleared.
+13:07:05.893   Secondary display 2, rear-976x596-left.png, 25506 lit pixels, camera area clear
+13:07:08.185   Secondary display 3, rear-800x480-right.png, 21610 lit pixels, camera area clear
+13:07:10.428   Secondary display 4, rear-904x572-left.png, 27017 lit pixels, camera area clear
+
+Android 16 (API 36)
+PASS  BusDeviceTest.roomAndPreferencesContracts
+PASS  BusDeviceTest.separateNotificationChannels
+PASS  BusDeviceTest.packagedCalendarIsReadable
+PASS  BusDeviceTest.temporaryModeExpiresInThirtyMinutesAndStaleStopCannotCloseReplacement
+PASS  LiveCommuteTest.realEncryptedRoundTrip
+PASS  LiveCommuteTest.realClockAlarmStartsAndEndsWhenAppIsInBackground
+PASS  RearScreenTest.reconnectsToResizedRearScreenAndRespectsBothCameraPositions
+PASS  SubscriptionFlowTest.pickDirectionEditRejectOverlapToggleAndDelete
+OK (8 tests)   Time: 105.586s
+
+13:06:44.664   Scheduled 13:07 until 13:08
+13:07:01.108   Running: APPROACHING, 11 min
+13:08:00.132   Stopped automatically. Notifications cleared.
+13:08:05.442   Secondary display 2, rear-976x596-left.png, 25506 lit pixels, camera area clear
+13:08:07.740   Secondary display 3, rear-800x480-right.png, 21610 lit pixels, camera area clear
+13:08:10.056   Secondary display 4, rear-904x572-left.png, 27017 lit pixels, camera area clear
+
+Android 17 (API 37)
+PASS  BusDeviceTest.roomAndPreferencesContracts
+PASS  BusDeviceTest.separateNotificationChannels
+PASS  BusDeviceTest.packagedCalendarIsReadable
+PASS  BusDeviceTest.temporaryModeExpiresInThirtyMinutesAndStaleStopCannotCloseReplacement
+PASS  LiveCommuteTest.realEncryptedRoundTrip
+PASS  LiveCommuteTest.realClockAlarmStartsAndEndsWhenAppIsInBackground
+PASS  RearScreenTest.reconnectsToResizedRearScreenAndRespectsBothCameraPositions
+PASS  SubscriptionFlowTest.pickDirectionEditRejectOverlapToggleAndDelete
+OK (8 tests)   Time: 128.91s
+
+14:17:14.588   Scheduled 14:18 until 14:19
+14:18:02.148   Running: APPROACHING, 16 min
+14:19:00.128   Stopped automatically. Notifications cleared.
+14:19:05.278   Secondary display 2, rear-976x596-left.png, 25506 lit pixels, camera area clear
+14:19:07.731   Secondary display 3, rear-800x480-right.png, 21610 lit pixels, camera area clear
+14:19:09.956   Secondary display 4, rear-904x572-left.png, 27017 lit pixels, camera area clear
+
+Debug APK on all four AVDs matches distribution SHA-256  46d23f26fb8d7de82799fce424c7cf235295181720b6d2ca2939c910ca2def8c
+
+Release installation verifications   1.0.0   com.suzhou.bussentinel
+Distribution SHA-256  e1f4bc085b4a982733aced9b5e410b80397ed71ed8b705f346a358a68bef3687
+API 29   Status: ok   LaunchState: COLD   TotalTime: 847 ms   installed APK SHA-256 matches
+API 35   Status: ok   LaunchState: COLD   TotalTime: 1682 ms   installed APK SHA-256 matches
+API 36   Status: ok   LaunchState: COLD   TotalTime: 1368 ms   installed APK SHA-256 matches
+API 37   Status: ok   LaunchState: COLD   TotalTime: 551 ms   installed APK SHA-256 matches
+
+Android 17 Release preview duration, simulated secondary screen
+12-29 14:19:56.447   628   648 I wm_create_activity: [0,149841496,70,com.suzhou.bussentinel/.rear.RearActivity,NULL,NULL,NULL,276889600]
+12-29 14:20:11.547   628  1698 I wm_finish_activity: [0,149841496,70,com.suzhou.bussentinel/.rear.RearActivity,finish-activity]
+Elapsed 15.100 seconds
+
+Additional device observations (separate runs)
+11:24:00.820   Launcher confirmed widget active -> idle with next schedule.
+
+Pill swipe up 11:41:24   (monitor remained active)
+11:51:23     mViewVisibility=0x8 mHaveFrame=true mObscured=false     isVisible=false
+11:51:24     mViewVisibility=0x8 mHaveFrame=true mObscured=false     isVisible=false
+11:51:24     mViewVisibility=0x8 mHaveFrame=true mObscured=false     isVisible=false
+11:51:25     mViewVisibility=0x0 mHaveFrame=true mObscured=false     isVisible=true
+
+Android 15 after OS reboot
+tag=*walarm*:com.suzhou.bussentinel.ACTION_START_MONITOR
+type=RTC_WAKEUP origWhen=2026-12-30 07:50:00.000 window=0 exactAllowReason=permission repeatInterval=0 count=0 flags=0x9
+
+Android 17, independent repeated panel replacement tests, three sizes per run
+Round 1   OK (1 test)   Time: 12.654s
+Round 2   OK (1 test)   Time: 11.063s
+Round 3   OK (1 test)   Time: 11.352s
+Round 4   OK (1 test)   Time: 11.264s
+Round 5   OK (1 test)   Time: 15.924s
+
+Android 15, independent repeated cold-start UI subscription tests
+Round 1   OK (1 test)   Time: 19.033s
+Round 2   OK (1 test)   Time: 18.296s
+Round 3   OK (1 test)   Time: 20.608s
+
+Android 17 Release 1006, ongoing notification excerpts
+12:33:46 android.text=String (第1班 5分 · 5站  |  现在出门!  |  下班 待发 · 13:00发车)
+12:37:33 android.text=String (第1班 4分 · 3站（可能赶不上）  |  下班 待发 · 13:00发车)
+12:38:24 android.text=String (第1班 3分 · 2站（可能赶不上）  |  下班 待发 · 13:00发车)
+12:39:14 android.text=String (第1班 2分 · 2站（可能赶不上）  |  下班 待发 · 13:00发车)
+12:40:30 android.text=String (第1班 1分内 · 1站（可能赶不上）  |  下班 待发 · 13:00发车)
+12:40:56 android.text=String (第1班 待发 · 13:00发车  |  下班 暂无预报)

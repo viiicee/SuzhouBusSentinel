@@ -1,0 +1,16 @@
+.gradle/
+.idea/
+.kotlin/
+*.iml
+local.properties
+**/build/
+.work/
+*.keystore
+*.jks
+*.p12
+*.pem
+*.properties.local
+signing.properties
+captures/
+dist/
+*.hprof

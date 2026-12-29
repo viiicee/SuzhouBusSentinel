@@ -1,0 +1,278 @@
+package com.suzhou.bussentinel
+
+import android.app.NotificationManager
+import android.content.Context
+import android.os.Build
+import android.provider.Settings
+import androidx.room.Room
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Until
+import com.suzhou.bussentinel.data.api.BusJson
+import com.suzhou.bussentinel.data.local.*
+import com.suzhou.bussentinel.domain.model.hhmm
+import com.suzhou.bussentinel.overlay.FloatingPillController
+import com.suzhou.bussentinel.service.BusMonitorService
+import com.suzhou.bussentinel.service.NotificationHelper
+import com.suzhou.bussentinel.ui.MainActivity
+import java.time.ZonedDateTime
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class BusDeviceTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val app = context.graph
+    private val notifications = context.getSystemService(NotificationManager::class.java)
+    private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+
+    @Test fun roomAndPreferencesContracts() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        try {
+            val dao = db.dao()
+            val id = dao.upsert(SubscriptionEntity(name = "独立测试", stationLat = 31.31))
+            assertTrue(id > 0)
+            val rule = dao.get(id)!!
+            dao.upsert(rule.copy(name = "已修改", isEnabled = false))
+            assertEquals("已修改", dao.observeRules().first().single().name)
+            assertFalse(dao.get(id)!!.isEnabled)
+            dao.write(RuntimeSnapshotEntity(subscriptionId = id, bus2DistanceMeters = 999))
+            assertEquals(999, dao.observeRuntime().first()!!.bus2DistanceMeters)
+            dao.snooze(SnoozedDate(id, "2026-10-01"))
+            assertEquals(id, dao.snoozes().single().subscriptionId)
+            dao.delete(id)
+            dao.removeSnooze(id)
+            assertTrue(dao.all().isEmpty())
+            assertTrue(dao.snoozes().isEmpty())
+            assertTrue(app.prefs.data.first().xRatio in 0f..1f)
+        } finally { db.close() }
+    }
+
+    @Test fun separateNotificationChannels() {
+        val silent = notifications.getNotificationChannel(NotificationHelper.ONGOING)
+        val alert = notifications.getNotificationChannel(NotificationHelper.ALERT)
+        assertEquals(NotificationManager.IMPORTANCE_LOW, silent.importance)
+        assertNull(silent.sound)
+        assertFalse(silent.shouldVibrate())
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, alert.importance)
+        assertNotNull(alert.sound)
+        assertTrue(alert.shouldVibrate())
+    }
+
+    @Test fun temporaryModeExpiresInThirtyMinutesAndStaleStopCannotCloseReplacement() = runBlocking<Unit> {
+        check(Build.HARDWARE in setOf("ranchu", "goldfish"))
+        val original = app.dao.runtime()
+        check(original?.isMonitoring != true)
+        val preferences = app.prefs.data.first()
+        val rule = SubscriptionEntity(name = "临时会话验证", stationId = "sample", stationName = "测试",
+            routeId = "2", routeName = "2路", segmentId = "2-0", isEnabled = false)
+        val id = app.dao.upsert(rule)
+        try {
+            val first = requireNotNull(app.repository.begin(id, temporary = true))
+            assertTrue(first.snapshot.isTemporaryMode)
+            assertEquals(30 * 60_000L, first.snapshot.monitorEndEpochMs - first.token)
+            delay(10)
+            val replacement = requireNotNull(app.repository.begin(id, temporary = true))
+            assertNotEquals(first.token, replacement.token)
+            app.repository.finish(id, first.token, today = true)
+            assertEquals(replacement.token, app.repository.restore()?.token)
+            assertFalse(app.dao.snoozes().any { it.subscriptionId == id })
+            app.repository.finish(id, replacement.token, today = true)
+            assertNull(app.repository.restore())
+            assertEquals(java.time.LocalDate.now().toString(),
+                app.dao.snoozes().single { it.subscriptionId == id }.date)
+            assertEquals(rule.copy(id = id), app.dao.get(id))
+        } finally {
+            app.repository.delete(id)
+            app.dao.write(original ?: RuntimeSnapshotEntity())
+            app.prefs.hideUntil(preferences.hiddenUntil)
+            app.updateWidgets()
+        }
+    }
+
+    @Test fun packagedCalendarIsReadable() {
+        val calendar = context.assets.open(HolidayCalendar.ASSET).bufferedReader().use {
+            HolidayCalendar.fromJson(it.readText())
+        }
+        assertEquals(62, calendar.holidays.size)
+        assertEquals(11, calendar.workdays.size)
+    }
+}
+
+/** Online acceptance checks run explicitly against an isolated emulator. */
+@RunWith(AndroidJUnit4::class)
+class LiveCommuteTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val app = context.graph
+    private val notifications = context.getSystemService(NotificationManager::class.java)
+    private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+
+    private suspend fun liveRule(): SubscriptionEntity {
+        val stations = app.api.search("苏州中心")
+        val station = stations.first { it.stationName == "苏州中心北" && it.hint.isNotEmpty() }
+        val routes = app.api.routes(station.stationId, station.longitude, station.latitude)
+        val route = routes.first { it.segmentId.isNotBlank() && it.routeId.isNotBlank() }
+        val matched = app.api.routes(station.stationId, station.longitude, station.latitude, route.segmentId)
+        val verified = BusJson.match(matched, route.segmentId, route.routeId)
+        assertNotNull(verified)
+        assertTrue(verified!!.routeName.isNotBlank())
+        return SubscriptionEntity(name = "定时集成验证", stationId = station.stationId, stationName = station.stationName,
+            stationRoadHint = station.hint, stationLat = station.latitude, stationLng = station.longitude,
+            routeName = route.label, routeId = route.routeId, segmentId = route.segmentId,
+            endStation = route.endStation, skipCnHolidays = false, repeatDaysBitmask = 127,
+            alertThreshold = 30, walkMinutes = 5)
+    }
+
+    @Test fun realEncryptedRoundTrip() = runBlocking {
+        val rule = liveRule()
+        assertFalse(rule.stationRoadHint.isBlank())
+        assertNotNull(rule.stationLat)
+        assertNotNull(rule.stationLng)
+    }
+
+    @Test fun closingIslandLeavesServiceAndRefreshRunningAndRejectsOldRecall() = runBlocking<Unit> {
+        check(Build.HARDWARE in setOf("ranchu", "goldfish") && Settings.canDrawOverlays(context))
+        val original = app.dao.runtime()
+        check(original?.isMonitoring != true)
+        val prefs = app.prefs.data.first()
+        val rule = liveRule().copy(name = "灵动岛开关验证", isEnabled = false, alertType = "OFF", departureReminder = false)
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        val id = app.dao.upsert(rule)
+        val inset = FloatingPillController.occupiedTopPx
+        fun card() = notifications.activeNotifications.firstOrNull { it.id == NotificationHelper.FOREGROUND_ID }?.notification
+        suspend fun waitForCard(count: Int) = withTimeout(15_000) {
+            while (card()?.actions?.size != count) delay(100)
+            requireNotNull(card())
+        }
+        try {
+            app.prefs.setIslandEnabled(true)
+            assertTrue(BusMonitorService.send(context, BusMonitorService.TEMPORARY, id))
+            val row = withTimeout(30_000) {
+                app.dao.observeRuntime().filterNotNull().first { it.isMonitoring && it.lastSuccessEpochMs > 0 }
+            }
+            val recall = waitForCard(3).actions[1].actionIntent
+            val edited = rule.copy(id = id, walkMinutes = 7,
+                reminderMode = com.suzhou.bussentinel.domain.model.ReminderMode.VIBRATE)
+            assertNull(app.repository.save(edited))
+            assertEquals(edited, app.repository.restore()?.rule)
+            assertEquals(row.sessionStartEpochMs, app.repository.restore()?.token)
+            assertEquals(row.monitorEndEpochMs, app.repository.restore()?.snapshot?.monitorEndEpochMs)
+            withTimeout(5_000) { inset.first { it > 0 } }
+            app.prefs.setIslandEnabled(false)
+            val closed = waitForCard(2)
+            withTimeout(5_000) { inset.first { it == 0 } }
+            assertEquals(listOf("立即刷新", "已上车(关)"), closed.actions.map { it.title.toString() })
+            recall.send()
+            assertTrue(BusMonitorService.send(context, BusMonitorService.EXPAND, id, row.sessionStartEpochMs))
+            closed.actions.first().actionIntent.send()
+            val refreshed = withTimeout(25_000) {
+                app.dao.observeRuntime().filterNotNull().first { it.lastSuccessEpochMs > row.lastSuccessEpochMs }
+            }
+            assertEquals(row.sessionStartEpochMs, refreshed.sessionStartEpochMs)
+            assertTrue(refreshed.isMonitoring)
+            assertEquals(0, inset.value)
+            assertFalse(app.prefs.data.first().islandEnabled)
+            assertEquals(2, card()?.actions?.size)
+            app.prefs.setIslandEnabled(true)
+            withTimeout(5_000) { inset.first { it > 0 } }
+            waitForCard(3).actions.last().actionIntent.send()
+            withTimeout(8_000) {
+                while (app.dao.runtime()?.isMonitoring == true || card() != null || inset.value > 0) delay(100)
+            }
+            android.util.Log.i("BusAcceptance", "Island off: old recall ignored, live refresh OK. Reopened and stopped.")
+        } finally {
+            withContext(NonCancellable) {
+                app.repository.delete(id)
+                app.dao.write(original ?: RuntimeSnapshotEntity())
+                app.prefs.setIslandEnabled(prefs.islandEnabled)
+                app.prefs.hideUntil(prefs.hiddenUntil)
+                scenario.close()
+                app.updateWidgets()
+            }
+        }
+    }
+
+    @Test fun realClockAlarmStartsAndEndsWhenAppIsInBackground() = runBlocking<Unit> {
+        check(Build.HARDWARE in setOf("ranchu", "goldfish")) { "仅供独立模拟器验证" }
+        check(app.alarms.exactAllowed() && Settings.canDrawOverlays(context) &&
+            app.notifications.alertsAllowed()) { "请在测试模拟器预先授予精确闹钟、通知、悬浮窗权限" }
+        check(app.dao.runtime()?.isMonitoring != true) { "请在空闲模拟器上运行" }
+        val candidate = liveRule()
+        val now = ZonedDateTime.now()
+        val start = now.plusSeconds(72).withSecond(0).withNano(0)
+        val minute = start.hour * 60 + start.minute
+        check(minute in 1..1438 && start.dayOfMonth == now.dayOfMonth) { "不在跨天边界运行此验收" }
+        // Isolate the legacy threshold-deduplication assertion from a later departure event.
+        val scheduled = candidate.copy(startTimeMinute = minute, endTimeMinute = minute + 1, departureReminder = false)
+        val conflicting = app.repository.save(scheduled)
+        assertNull(conflicting, conflicting)
+        val saved = app.dao.all().first { it.name == scheduled.name && it.createdAtEpochMs == scheduled.createdAtEpochMs }
+        try {
+            device.pressHome()
+            val visibleWidget = device.wait(Until.hasObject(By.descContains("公交到站 · 盯车哨兵")), 3000)
+            val due = start.toInstant().toEpochMilli()
+            android.util.Log.i("BusAcceptance", "Scheduled ${hhmm(minute)} until ${hhmm(minute + 1)}")
+            val first = withTimeout(100_000) {
+                app.dao.observeRuntime().filterNotNull().first { it.isMonitoring && it.subscriptionId == saved.id }
+            }
+            assertFalse(first.isTemporaryMode)
+            assertEquals(due + 60_000, first.monitorEndEpochMs)
+            assertTrue("Startup exceeded 15 s", first.sessionStartEpochMs in due..(due + 15_000))
+            val updated = withTimeout(32_000) {
+                app.dao.observeRuntime().filterNotNull().first { it.isMonitoring && it.lastSuccessEpochMs > 0 }
+            }
+            assertNotEquals("NO_DATA", updated.bus1Status)
+            delay(950)
+            val ongoing = notifications.activeNotifications.single { it.id == NotificationHelper.FOREGROUND_ID }
+            assertEquals(3, ongoing.notification.actions.size)
+            assertEquals(android.app.Notification.VISIBILITY_PUBLIC, ongoing.notification.visibility)
+            if (visibleWidget) {
+                assertTrue("桌面组件没有进入激活态", device.wait(
+                    Until.hasObject(By.textContains("盯车中 · 定时集成验证")), 9000))
+            }
+            val firstAlert = notifications.activeNotifications.find { it.id == NotificationHelper.ALERT_ID }
+            if (updated.alertedForCurrentBus) assertNotNull(firstAlert)
+            android.util.Log.i("BusAcceptance", "Running: ${updated.bus1Status}, ${updated.bus1Minutes} min")
+            withTimeout(50_000) {
+                app.dao.observeRuntime().filterNotNull().first {
+                    it.lastSuccessEpochMs > updated.lastSuccessEpochMs && it.isMonitoring
+                }
+            }
+            if (firstAlert != null) {
+                assertEquals(firstAlert.postTime, notifications.activeNotifications.single {
+                    it.id == NotificationHelper.ALERT_ID
+                }.postTime)
+            }
+            withTimeout(80_000) {
+                app.dao.observeRuntime().filterNotNull().first { !it.isMonitoring }
+            }
+            val stopped = System.currentTimeMillis()
+            assertTrue("Deadline exceeded", stopped in first.monitorEndEpochMs..(first.monitorEndEpochMs + 6000))
+            withTimeout(5_000) {
+                while (notifications.activeNotifications.any { it.id in 71..72 }) delay(100)
+            }
+            assertNotNull(app.calculator.next(saved, ZonedDateTime.now()))
+            assertFalse(app.dao.snoozes().any { it.subscriptionId == saved.id })
+            android.util.Log.i("BusAcceptance", "Stopped automatically. Notifications cleared.")
+            if (visibleWidget) {
+                assertTrue("停服后桌面卡片未休眠", device.wait(
+                    Until.hasObject(By.textContains("休眠中")), 12_000))
+                assertTrue("停服后桌面卡片未显示下次盯车", device.hasObject(By.textContains("下次盯车")))
+                android.util.Log.i("BusAcceptance", "Launcher confirmed widget active -> idle with next schedule.")
+            }
+        } finally {
+            withContext(NonCancellable) {
+                app.repository.delete(saved.id)
+                app.updateWidgets()
+                delay(1500)
+            }
+        }
+    }
+}

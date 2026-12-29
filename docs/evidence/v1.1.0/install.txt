@@ -1,0 +1,36 @@
+API 29 clean install
+Performing Streamed Install
+Success
+Matched APK on emulator-5582 dist/SuzhouBusSentinel-1.1.0-release.apk f4d1a2ade0e3c370c1a81d041b3ec651d7781a39683a5a2feb5e608a23afc0e3
+Starting: Intent { cmp=com.suzhou.bussentinel/.ui.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.suzhou.bussentinel/.ui.MainActivity
+TotalTime: 742
+WaitTime: 746
+Complete
+
+API 35 before upgrade
+versionCode=1 minSdk=29 targetSdk=35
+    versionName=1.0.0
+    lastUpdateTime=2026-12-29 14:46:20
+      firstInstallTime=2026-12-29 14:46:20
+
+API 35 update in place
+Matched APK on emulator-5584 dist/SuzhouBusSentinel-1.0.0-release.apk e1f4bc085b4a982733aced9b5e410b80397ed71ed8b705f346a358a68bef3687
+Performing Streamed Install
+Success
+Matched APK on emulator-5584 dist/SuzhouBusSentinel-1.1.0-release.apk f4d1a2ade0e3c370c1a81d041b3ec651d7781a39683a5a2feb5e608a23afc0e3
+
+    versionCode=2 minSdk=29 targetSdk=35
+    versionName=1.1.0
+    lastUpdateTime=2026-12-29 15:22:19
+      firstInstallTime=2026-12-29 14:46:20
+
+Starting: Intent { cmp=com.suzhou.bussentinel/.ui.MainActivity }
+Status: ok
+LaunchState: WARM
+Activity: com.suzhou.bussentinel/.ui.MainActivity
+TotalTime: 1489
+WaitTime: 1491
+Complete

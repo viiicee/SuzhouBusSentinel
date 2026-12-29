@@ -1,0 +1,28 @@
+Android 15 Release, device time and local time shown in tutorial preview
+tz-before Asia/Shanghai 16:41:13
+tz-changed Asia/Tokyo 17:41:15
+tz-after Asia/Shanghai 16:41:17
+
+Release, actual preview and live session lifecycle
+12-29 16:38:42.801   567  3014 I wm_create_activity: [0,139482893,11,com.suzhou.bussentinel/.rear.RearActivity,NULL,NULL,NULL,276889600]
+12-29 16:38:57.892   567  1788 I wm_finish_activity: [0,139482893,11,com.suzhou.bussentinel/.rear.RearActivity,finish-activity]
+12-29 16:39:27.617   567  1305 I wm_create_activity: [0,237128041,12,com.suzhou.bussentinel/.rear.RearActivity,NULL,NULL,NULL,276889600]
+12-29 16:40:08.408   567  1827 I wm_finish_activity: [0,237128041,12,com.suzhou.bussentinel/.rear.RearActivity,finish-activity]
+
+API 29: PixelCopy captures on secondary displays
+api29-rear-800x480-right.png: 800x480, camera clearance pass
+api29-rear-904x572-left.png: 904x572, camera clearance pass
+api29-rear-976x596-left-controls.png: 976x596, camera clearance pass
+api29-rear-976x596-left-minute.png: 976x596, camera clearance pass
+api29-rear-976x596-left.png: 976x596, camera clearance pass
+Minute rollover changed only the time, at (566, 68, 600, 118). The rest of the screen is pixel-identical.
+Clock before 16:42, after 16:43, controls 16:43.
+
+API 35: PixelCopy captures on secondary displays
+api35-rear-800x480-right.png: 800x480, camera clearance pass
+api35-rear-904x572-left.png: 904x572, camera clearance pass
+api35-rear-976x596-left-controls.png: 976x596, camera clearance pass
+api35-rear-976x596-left-minute.png: 976x596, camera clearance pass
+api35-rear-976x596-left.png: 976x596, camera clearance pass
+Minute rollover changed only the time, at (565, 56, 601, 106). The rest of the screen is pixel-identical.
+Clock before 16:36, after 16:37, controls 16:37.

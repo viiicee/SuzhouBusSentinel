@@ -1,0 +1,79 @@
+API 29 clean install
+Performing Streamed Install
+Success
+Matched APK on emulator-5582 dist/SuzhouBusSentinel-1.5.0-release.apk f56792c2c816d78327328bf235c5514e4adcfc030416156e6cd6c3e0e40cfa6c
+
+    versionCode=6 minSdk=29 targetSdk=35
+    versionName=1.5.0
+    firstInstallTime=2026-12-29 21:36:14
+    lastUpdateTime=2026-12-29 21:36:14
+
+Starting: Intent { cmp=com.suzhou.bussentinel/.ui.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.suzhou.bussentinel/.ui.MainActivity
+TotalTime: 1191
+WaitTime: 1193
+Complete
+
+API 35 before upgrade
+Matched APK on emulator-5584 dist/SuzhouBusSentinel-1.4.0-release.apk 61418372504d3778500dc1331a189af755c1a5fbf3c56a9453eedfd8fcd17e04
+
+    versionCode=5 minSdk=29 targetSdk=35
+    versionName=1.4.0
+    lastUpdateTime=2026-12-29 20:41:21
+      firstInstallTime=2026-12-29 20:39:06
+
+API 35 update in place
+Performing Streamed Install
+Success
+Matched APK on emulator-5584 dist/SuzhouBusSentinel-1.5.0-release.apk f56792c2c816d78327328bf235c5514e4adcfc030416156e6cd6c3e0e40cfa6c
+
+    versionCode=6 minSdk=29 targetSdk=35
+    versionName=1.5.0
+    lastUpdateTime=2026-12-29 21:24:46
+      firstInstallTime=2026-12-29 20:39:06
+
+Starting: Intent { cmp=com.suzhou.bussentinel/.ui.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.suzhou.bussentinel/.ui.MainActivity
+TotalTime: 2068
+WaitTime: 2110
+Complete
+
+API 36 upgrade
+Performing Streamed Install
+Success
+Matched APK on emulator-5588 dist/SuzhouBusSentinel-1.5.0-release.apk f56792c2c816d78327328bf235c5514e4adcfc030416156e6cd6c3e0e40cfa6c
+
+    versionCode=6 minSdk=29 targetSdk=35
+    versionName=1.5.0
+    lastUpdateTime=2026-12-29 21:36:57
+      firstInstallTime=2026-12-29 21:00:27
+
+Starting: Intent { cmp=com.suzhou.bussentinel/.ui.MainActivity }
+Status: ok
+LaunchState: WARM
+Activity: com.suzhou.bussentinel/.ui.MainActivity
+TotalTime: 553
+WaitTime: 555
+Complete
+
+API 37 upgrade
+Performing Streamed Install
+Success
+Matched APK on emulator-5586 dist/SuzhouBusSentinel-1.5.0-release.apk f56792c2c816d78327328bf235c5514e4adcfc030416156e6cd6c3e0e40cfa6c
+
+    versionCode=6 minSdk=29 targetSdk=35
+    versionName=1.5.0
+    lastUpdateTime=2026-12-29 21:37:35
+      firstInstallTime=2026-12-29 20:57:10
+
+Starting: Intent { cmp=com.suzhou.bussentinel/.ui.MainActivity }
+Status: ok
+LaunchState: WARM
+Activity: com.suzhou.bussentinel/.ui.MainActivity
+TotalTime: 548
+WaitTime: 557
+Complete
