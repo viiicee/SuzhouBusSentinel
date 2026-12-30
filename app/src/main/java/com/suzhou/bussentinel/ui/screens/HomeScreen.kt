@@ -167,6 +167,7 @@ fun HomeScreen(
                         }
                         CurrentCard(running, row, hasRear = panel != null && prefs.rearEnabled, pillAction = pillAction,
                             onRefresh = { vm.send(BusMonitorService.REFRESH, running.id, row.sessionStartEpochMs) },
+                            onMap = { vm.openMap(running.id) },
                             onPill = {
                                 when {
                                     !prefs.islandEnabled || system -> vm.navigate(Page.ISLAND)
@@ -196,7 +197,8 @@ fun HomeScreen(
                         SubscriptionCard(rule, current, prefs.islandEnabled, rule.id in home.snoozed,
                             home.next[rule.id]?.takeIf { prefs.foregroundEnabled }?.let { nextText(it) },
                             toggle = { vm.setEnabled(rule, it) }, edit = { vm.edit(rule) },
-                            lookup = { vm.openLive(rule) }, restore = { vm.restoreToday(rule.id) },
+                            lookup = { vm.openLive(rule) }, openMap = { vm.openMap(rule.id) },
+                            restore = { vm.restoreToday(rule.id) },
                             start = {
                                 if (!prefs.foregroundEnabled) startPaused = rule
                                 else if (row == null) vm.send(BusMonitorService.TEMPORARY, rule.id)
@@ -252,7 +254,8 @@ private fun InfoLine(icon: ImageVector, text: String) {
 @Composable
 private fun SubscriptionCard(
     rule: SubscriptionEntity, active: RuntimeSnapshotEntity?, islandEnabled: Boolean, snoozed: Boolean, next: String?,
-    toggle: (Boolean) -> Unit, edit: () -> Unit, lookup: () -> Unit, restore: () -> Unit, start: () -> Unit
+    toggle: (Boolean) -> Unit, edit: () -> Unit, lookup: () -> Unit, openMap: () -> Unit,
+    restore: () -> Unit, start: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     SurfaceCard {
@@ -297,20 +300,24 @@ private fun SubscriptionCard(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(lookup, contentPadding = PaddingValues(horizontal = 4.dp)) {
-                if (!compact) Icon(Icons.Default.Search, null, Modifier.size(19.dp))
+                if (!compact) Icon(Icons.Default.Search, null, Modifier.size(18.dp))
                 Text("查车")
+            }
+            TextButton(openMap, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                if (!compact) Icon(Icons.Default.Place, null, Modifier.size(18.dp))
+                Text("地图")
             }
             if (active == null) {
                 TextButton(start, contentPadding = PaddingValues(horizontal = 4.dp)) {
-                    if (!compact) Icon(Icons.Default.PlayArrow, null, Modifier.size(21.dp))
+                    if (!compact) Icon(Icons.Default.PlayArrow, null, Modifier.size(20.dp))
                     Text("立即临时盯车", style = MaterialTheme.typography.labelLarge)
                 }
             } else Hint(if (active.isTemporaryMode) "临时盯车中" else "定时盯车中", color = colors.secondary)
             TextButton(edit, Modifier.semantics { contentDescription = "编辑${rule.name}" },
-                contentPadding = PaddingValues(horizontal = 6.dp)) {
+                contentPadding = PaddingValues(horizontal = 4.dp)) {
                 if (!compact) {
                     Icon(Icons.Default.Edit, null, Modifier.size(17.dp), tint = colors.onSurfaceVariant)
-                    Spacer(Modifier.width(5.dp))
+                    Spacer(Modifier.width(3.dp))
                 }
                 Text("编辑", color = colors.onSurfaceVariant)
             }
@@ -321,7 +328,7 @@ private fun SubscriptionCard(
 @Composable
 private fun CurrentCard(
     rule: SubscriptionEntity, row: RuntimeSnapshotEntity, hasRear: Boolean, pillAction: String,
-    onRefresh: () -> Unit, onPill: () -> Unit, onRear: () -> Unit, onStop: () -> Unit
+    onRefresh: () -> Unit, onMap: () -> Unit, onPill: () -> Unit, onRear: () -> Unit, onStop: () -> Unit
 ) {
     val model = BusStateEvaluator.restore(row, rule.walkMinutes)
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -372,6 +379,9 @@ private fun CurrentCard(
             HorizontalDivider(Modifier.padding(top = 12.dp, bottom = 4.dp), color = Color(0xFF354361))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onMap, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                    Text("看地图", color = Color(0xFFB2D1FF), fontSize = 14.sp)
+                }
                 TextButton(onPill, contentPadding = PaddingValues(horizontal = 4.dp)) {
                     Text(pillAction, color = Color(0xFFB2D1FF), fontSize = 14.sp)
                 }

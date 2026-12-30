@@ -77,7 +77,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         lostTop = false
+        handleOpenMapIntent(intent)
+    }
+
+    private fun handleOpenMapIntent(intent: Intent?) {
+        val subscriptionId = intent?.getLongExtra(EXTRA_OPEN_MAP_SUBSCRIPTION_ID, 0L) ?: 0L
+        if (subscriptionId > 0L) {
+            intent?.removeExtra(EXTRA_OPEN_MAP_SUBSCRIPTION_ID)
+            model.openMap(subscriptionId)
+        }
     }
 
     override fun onUserInteraction() {
@@ -130,6 +140,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         enableEdgeToEdge()
+        handleOpenMapIntent(intent)
         setContent {
             SentinelTheme {
                 val dialogs = remember { mutableStateListOf<WindowInfo>() }
@@ -212,6 +223,7 @@ class MainActivity : ComponentActivity() {
                             UsageGuideScreen(model, needed, prefs)
                         }
                         Page.LIVE -> LiveLookupScreen(model, rules)
+                        Page.MAP -> RouteMapScreen(model, prefs)
                         Page.PICK -> StationRoutePickerScreen(model)
                         Page.EDIT -> SubscriptionEditorScreen(model, prefs.islandEnabled)
                         Page.PERMISSIONS -> PermissionCheckScreen(model, needed, rear, prefs) { permission ->
@@ -234,5 +246,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    companion object {
+        const val EXTRA_OPEN_MAP_SUBSCRIPTION_ID = "com.suzhou.bussentinel.OPEN_MAP_SUBSCRIPTION_ID"
+
+        fun openMapIntent(context: android.content.Context, subscriptionId: Long): Intent =
+            Intent(context, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                putExtra(EXTRA_OPEN_MAP_SUBSCRIPTION_ID, subscriptionId)
+            }
     }
 }

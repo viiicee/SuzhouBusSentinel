@@ -11,12 +11,13 @@ import com.suzhou.bussentinel.domain.logic.withAutomaticName
 import com.suzhou.bussentinel.domain.model.nextText
 import com.suzhou.bussentinel.graph
 import com.suzhou.bussentinel.service.BusMonitorService
+import com.suzhou.bussentinel.ui.map.RouteMapController
 import java.time.ZonedDateTime
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 
-enum class Page { HOME, LIVE, PICK, EDIT, PERMISSIONS, REAR, ISLAND, GUIDE }
+enum class Page { HOME, LIVE, MAP, PICK, EDIT, PERMISSIONS, REAR, ISLAND, GUIDE }
 
 data class HomeData(
     val rules: List<SubscriptionEntity>,
@@ -40,6 +41,7 @@ data class PickerState(
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val graph = app.graph
     internal val lookup = LiveLookup(viewModelScope, { graph.api })
+    internal val routeMap = RouteMapController(viewModelScope, { graph.api })
     private val ticks = MutableStateFlow(0L)
     val home: StateFlow<HomeData?> = combine(graph.dao.observeRules(), graph.dao.observeRuntime(),
         graph.dao.observeSnoozes(), ticks) { rules, row, days, _ ->
@@ -100,6 +102,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun navigate(to: Page) {
         if (page == to) return
         if (page == Page.LIVE) lookup.setVisible(false)
+        if (page == Page.MAP) routeMap.setVisible(false)
         if (to == Page.HOME) parents.clear() else parents.addLast(page)
         page = to
     }
@@ -109,6 +112,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (page == Page.LIVE) {
             if (lookup.backToSearch()) return
             lookup.setVisible(false)
+        }
+        if (page == Page.MAP) {
+            routeMap.setVisible(false)
         }
         queryJob?.cancel()
         page = when {
@@ -201,6 +207,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun openLive(rule: SubscriptionEntity? = null) {
         lookup.open(rule)
         navigate(Page.LIVE)
+    }
+
+    fun openMap(subscriptionId: Long) {
+        val cached = home.value?.rules?.firstOrNull { it.id == subscriptionId }
+        if (cached != null) {
+            routeMap.open(cached)
+            navigate(Page.MAP)
+            return
+        }
+        viewModelScope.launch {
+            val loaded = withContext(Dispatchers.IO) { graph.dao.get(subscriptionId) }
+            if (loaded != null) {
+                routeMap.open(loaded)
+                navigate(Page.MAP)
+            } else {
+                notices.trySend("未找到该盯车订阅")
+            }
+        }
     }
 
     fun subscribe(station: StationDto, route: RouteDto) {

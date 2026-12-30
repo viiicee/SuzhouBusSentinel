@@ -27,6 +27,7 @@ import com.suzhou.bussentinel.domain.model.BusArrivalStatus.*
 import com.suzhou.bussentinel.domain.model.ageText
 import com.suzhou.bussentinel.domain.model.shortRoute
 import com.suzhou.bussentinel.graph
+import com.suzhou.bussentinel.ui.MainActivity
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.math.abs
@@ -145,6 +146,17 @@ class FloatingPillController(
             updated.text = "刷新中"
             onRefresh()
             armCollapse()
+        }
+        expandedView.findViewById<View>(R.id.openMap).setOnClickListener {
+            if (!preview) {
+                val id = rule?.id ?: return@setOnClickListener
+                if (id > 0L) {
+                    showExpanded(false)
+                    runCatching {
+                        context.startActivity(MainActivity.openMapIntent(context, id))
+                    }
+                }
+            }
         }
         expandedView.findViewById<View>(R.id.hidePill).setOnClickListener { hideTenMinutes() }
         expandedView.findViewById<View>(R.id.disableIsland).setOnClickListener {
