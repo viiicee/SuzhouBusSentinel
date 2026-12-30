@@ -100,13 +100,14 @@ private fun WidgetBody(view: PanelState) {
     val live = view.active || view.preview
     Column(root, verticalAlignment = Alignment.CenterVertically) {
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            val label = if (view.active) "● 盯车中" else if (view.preview) "○ 即时查询" else "○ 休眠中"
+            val label = if (view.active && row?.isTemporaryMode == true) "● 临时盯车中"
+                else if (view.active) "● 盯车中" else if (view.preview) "○ 即时查询" else "○ 休眠中"
             Label("$label · ${rule.name}", if (small) 12 else 13, if (view.active) mint else muted, true,
                 GlanceModifier.defaultWeight())
             val button = GlanceModifier.size(if (small) 30.dp else 36.dp)
             Image(ImageProvider(R.drawable.ic_refresh), "刷新",
                 button.clickable(actionRunCallback<RefreshFromWidget>(params)).padding(6.dp))
-            if (view.active) Image(ImageProvider(R.drawable.ic_close), "关闭今日监控",
+            if (view.active) Image(ImageProvider(R.drawable.ic_close), if (row?.isTemporaryMode == true) "结束临时盯车" else "关闭今日监控",
                 button.clickable(actionRunCallback<CloseFromWidget>(params)).padding(6.dp))
         }
         Label(rule.routeTitle, if (small) 14 else 16, bold = true)

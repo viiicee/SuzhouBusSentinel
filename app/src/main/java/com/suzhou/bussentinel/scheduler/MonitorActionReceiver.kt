@@ -3,6 +3,7 @@ package com.suzhou.bussentinel.scheduler
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.util.Log
 import com.suzhou.bussentinel.graph
 import kotlinx.coroutines.launch
@@ -27,7 +28,7 @@ class MonitorActionReceiver : BroadcastReceiver() {
         val id = intent.getLongExtra(ID, 0)
         val token = intent.getLongExtra(TOKEN, 0)
         if (id <= 0 || token <= 0) return
-        dispatch(context) { context.graph.repository.finish(id, token, today = true) }
+        dispatch(context) { context.graph.repository.stopByUser(id, token) }
     }
 
     companion object {
@@ -36,6 +37,8 @@ class MonitorActionReceiver : BroadcastReceiver() {
         const val TOKEN = "sessionToken"
         fun dismissIntent(context: Context, id: Long, token: Long) =
             Intent(context, MonitorActionReceiver::class.java).setAction(DISMISS)
+                // PendingIntent identity ignores extras. Never retarget a stale notification.
+                .setData(Uri.parse("bussentinel://stop/$id/$token"))
                 .putExtra(ID, id).putExtra(TOKEN, token)
     }
 }

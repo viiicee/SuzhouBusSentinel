@@ -6,7 +6,6 @@ import com.suzhou.bussentinel.data.local.*
 import com.suzhou.bussentinel.domain.logic.MonitorContinuity
 import com.suzhou.bussentinel.domain.logic.Polling
 import com.suzhou.bussentinel.domain.logic.SubscriptionRules
-import java.time.LocalDate
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
@@ -108,12 +107,25 @@ class MonitorRepository(private val app: AppContainer) {
         rescheduleLocked(reboot, clockChanged)
     }
 
-    /** While the user has the app open, do not wait for a deferred background job.
-     *  Reuse any valid session, including an explicit temporary commute. */
+    /** Undo only today's dismissal. Never turn on a disabled rule or the global service. */
+    suspend fun restoreToday(id: Long): Boolean = lock.withLock {
+        if (dao.get(id) == null || snooze(id) != ZonedDateTime.now().toLocalDate().toString())
+            return@withLock false
+        dao.removeSnooze(id)
+        planNext(recoverCurrent = active() == null)
+        app.refreshWidgets()
+        true
+    }
+
+    /** Opening the app can catch up a delayed job, including a temporary-to-scheduled handoff. */
     suspend fun resumeOnOpen(): Session? = lock.withLock {
         rescheduleLocked()
         if (!foregroundEnabled()) return@withLock null
-        active()?.let { return@withLock it }
+        val previous = active()
+        if (previous != null) {
+            if (!previous.snapshot.isTemporaryMode) return@withLock previous
+            return@withLock beginLocked(previous.rule.id, temporary = false)
+        }
         val now = ZonedDateTime.now()
         val suppressed = dao.snoozes().associate { it.subscriptionId to it.date }
         val rule = dao.all().firstOrNull {
@@ -180,9 +192,11 @@ class MonitorRepository(private val app: AppContainer) {
         val previous = active()
         val rule = dao.get(id) ?: return previous
         val now = System.currentTimeMillis()
-        if (!temporary && previous != null) {
-            // An explicit 30-minute session wins over an automatic window.
-            if (previous.snapshot.isTemporaryMode || previous.rule.id == id) return previous
+        if (previous != null) {
+            // A different, explicitly selected trip keeps priority. For the same trip,
+            // keep the forecasts and reminder history but adopt the scheduled deadline.
+            if (previous.rule.id == id && !previous.snapshot.isTemporaryMode) return previous
+            if (!temporary && previous.rule.id != id && previous.snapshot.isTemporaryMode) return previous
         }
         val end = if (temporary) now + 30 * 60_000L else
             app.calculator.activeEnd(rule, ZonedDateTime.now(), snooze(id)) ?: return previous
@@ -199,20 +213,32 @@ class MonitorRepository(private val app: AppContainer) {
         return Session(rule, fresh)
     }
 
-    suspend fun finish(id: Long, token: Long? = null, today: Boolean = false, due: Long? = null) = lock.withLock {
-        val row = dao.runtime() ?: return@withLock
-        if (!row.isMonitoring || row.subscriptionId != id) return@withLock
-        if (token != null && token != row.sessionStartEpochMs) return@withLock
-        if (due != null && (due != row.monitorEndEpochMs || System.currentTimeMillis() < due)) return@withLock
+    /** All user-facing stop actions are bound to the session actually displayed. */
+    suspend fun stopByUser(id: Long, token: Long) = end(id, token, null, userStop = true)
+
+    suspend fun finish(id: Long, token: Long? = null, due: Long? = null) =
+        end(id, token, due, userStop = false)
+
+    private suspend fun end(id: Long, token: Long?, due: Long?, userStop: Boolean): Boolean = lock.withLock {
+        val row = dao.runtime() ?: return@withLock false
+        if (!row.isMonitoring || row.subscriptionId != id) return@withLock false
+        if (token != null && token != row.sessionStartEpochMs) return@withLock false
+        val now = ZonedDateTime.now()
+        val epoch = now.toInstant().toEpochMilli()
+        if (due != null && (due != row.monitorEndEpochMs || epoch < due)) return@withLock false
+        // A temporary session neither creates a dismissal nor undoes an earlier, deliberate one.
+        val dismiss = if (userStop) dao.get(id)?.let { app.calculator.dismissalDate(it, row, now) } else null
         app.db.withTransaction {
-            if (today) dao.snooze(SnoozedDate(id, LocalDate.now().toString()))
+            if (dismiss != null) dao.snooze(SnoozedDate(id, dismiss))
             dao.write(RuntimeSnapshotEntity())
         }
         scheduler.cancelSession()
-        planNext()
+        // A start job may have run while another temporary route was in use.
+        planNext(recoverCurrent = row.isTemporaryMode && (userStop || due != null))
         app.notifications.cancelAlert()
         // The stop broadcast must stay alive until Glance has accepted the idle update.
         app.updateWidgets()
+        true
     }
 
     suspend fun poll(session: Session): Polling.Result? {

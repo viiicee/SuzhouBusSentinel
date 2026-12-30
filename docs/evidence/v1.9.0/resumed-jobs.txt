@@ -1,0 +1,13 @@
+Wed Dec 30 19:01:27 AEST 2026
+  JOB #u0a209/1396834309: c1eeadf com.suzhou.bussentinel/.scheduler.MonitorJobService
+      Minimum latency: +23h59m2s716ms
+      Max execution delay: +23h59m7s716ms
+    Run time: earliest=+23h58m32s707ms, latest=+23h58m37s707ms, original latest=+23h58m37s707ms
+  JOB #u0a209/1396834312: 4f291f5 com.suzhou.bussentinel/.scheduler.MonitorJobService
+      Minimum latency: +59s998ms
+      Max execution delay: +1m4s998ms
+    Run time: earliest=+30s16ms, latest=+35s16ms, original latest=+35s16ms
+  JOB #u0a209/1396834316: c34232c com.suzhou.bussentinel/.scheduler.MonitorJobService
+      Minimum latency: +29m2s692ms
+      Max execution delay: +29m7s692ms
+    Run time: earliest=+28m32s707ms, latest=+28m37s707ms, original latest=+28m37s707ms

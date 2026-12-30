@@ -1,6 +1,7 @@
 package com.suzhou.bussentinel.domain.logic
 
 import com.suzhou.bussentinel.data.local.HolidayCalendar
+import com.suzhou.bussentinel.data.local.RuntimeSnapshotEntity
 import com.suzhou.bussentinel.data.local.SubscriptionEntity
 import java.time.LocalDate
 import java.time.LocalTime
@@ -30,6 +31,13 @@ class NextAlarmCalculator(private val calendar: HolidayCalendar) {
         val start = at(day, rule.startTimeMinute, now.zone)
         val end = at(day, rule.endTimeMinute, now.zone)
         return if (!now.isBefore(start) && now.isBefore(end)) end.toInstant().toEpochMilli() else null
+    }
+
+    /** A stop belongs to the displayed session. Temporary trips cannot skip a later start. */
+    fun dismissalDate(rule: SubscriptionEntity, row: RuntimeSnapshotEntity, now: ZonedDateTime): String? {
+        if (row.subscriptionId != rule.id || row.isTemporaryMode || !row.activeAt(now.toInstant().toEpochMilli()))
+            return null
+        return if (activeEnd(rule, now) == null) null else now.toLocalDate().toString()
     }
 
     private fun matches(rule: SubscriptionEntity, day: LocalDate, snooze: String?) =

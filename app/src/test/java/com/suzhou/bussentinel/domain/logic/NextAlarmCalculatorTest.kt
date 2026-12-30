@@ -1,6 +1,7 @@
 package com.suzhou.bussentinel.domain.logic
 
 import com.suzhou.bussentinel.data.local.HolidayCalendar
+import com.suzhou.bussentinel.data.local.RuntimeSnapshotEntity
 import com.suzhou.bussentinel.data.local.SubscriptionEntity
 import java.io.File
 import java.time.*
@@ -46,6 +47,41 @@ class NextAlarmCalculatorTest {
             calculator.activeEnd(rule, at("2026-03-02T07:50")))
         assertNull(calculator.activeEnd(rule, at("2026-03-02T08:30")))
     }
+    @Test fun temporaryCheckAtFourLeavesThisEveningAtSevenIntact() {
+        val evening = rule.copy(id = 72, startTimeMinute = 19 * 60, endTimeMinute = 20 * 60)
+        val four = at("2026-12-30T16:00")
+        val seven = at("2026-12-30T19:00")
+        val temporary = RuntimeSnapshotEntity(subscriptionId = 72, isMonitoring = true, isTemporaryMode = true,
+            sessionStartEpochMs = four.toInstant().toEpochMilli(),
+            monitorEndEpochMs = four.plusMinutes(30).toInstant().toEpochMilli())
+        for (minute in listOf(0L, 1L, 29L, 30L)) {
+            val stop = four.plusMinutes(minute)
+            val dismissed = calculator.dismissalDate(evening, temporary, stop)
+            assertNull(dismissed)
+            assertEquals(seven, calculator.next(evening, stop, dismissed))
+        }
+    }
+
+    @Test fun onlyAnActiveScheduledTripCanDismissItsOwnDate() {
+        val evening = rule.copy(id = 72, startTimeMinute = 19 * 60, endTimeMinute = 20 * 60)
+        val start = at("2026-12-30T19:00")
+        val end = start.plusHours(1)
+        val row = RuntimeSnapshotEntity(subscriptionId = 72, isMonitoring = true,
+            sessionStartEpochMs = start.toInstant().toEpochMilli(), monitorEndEpochMs = end.toInstant().toEpochMilli())
+        val during = start.plusMinutes(15)
+        val date = calculator.dismissalDate(evening, row, during)
+        assertEquals("2026-12-30", date)
+        assertNull(calculator.activeEnd(evening, during, date))
+        assertEquals(row.monitorEndEpochMs, calculator.activeEnd(evening, during))
+        assertEquals(start.plusDays(1), calculator.next(evening, during, date))
+        assertNull(calculator.dismissalDate(evening, row.copy(isTemporaryMode = true), during))
+        assertNull(calculator.dismissalDate(evening, row.copy(subscriptionId = 80), during))
+        assertNull(calculator.dismissalDate(evening, row.copy(isMonitoring = false), during))
+        assertNull(calculator.dismissalDate(evening, row, end))
+        assertNull(calculator.dismissalDate(evening, row.copy(monitorEndEpochMs = Long.MAX_VALUE), end))
+        assertNull(calculator.dismissalDate(evening.copy(isEnabled = false), row, during))
+    }
+
     @Test fun disabledAndNoDayWithinFourteenDays() {
         assertNull(next("2026-03-02T07:00", rule.copy(isEnabled = false)))
         val now = at("2026-03-02T07:00")

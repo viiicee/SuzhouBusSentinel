@@ -5,6 +5,7 @@
     <string name="hide_pill">暂隐 10 分</string>
     <string name="disable_island">关闭灵动岛</string>
     <string name="stop_today">已上车</string>
+    <string name="stop_temporary">结束临时</string>
     <string name="refresh">立即刷新</string>
     <string name="pill_line">%1$s  ·  %2$s</string>
     <string name="pill_title">%1$s · %2$s%3$s</string>

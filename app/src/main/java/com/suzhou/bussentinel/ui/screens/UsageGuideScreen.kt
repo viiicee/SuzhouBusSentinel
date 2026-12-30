@@ -106,9 +106,15 @@ private fun GettingStarted(vm: MainViewModel, permissions: Map<PermissionKind, B
         GuideStep(3, "告诉应用要走几分钟",
             "设置步行时间，选择出门和到站提醒。选好振动或响铃后点「试一下」，确认效果再保存。")
         GuideStep(4, "试一次临时盯车",
-            "在首页点「立即临时盯车」，可查看 30 分钟车况。点「已上车」结束后，今天这条订阅不再自动启动，下个通勤日照常。", last = true)
+            "「立即临时盯车」最长 30 分钟，提前结束不影响定时计划。例如 16 点试用，今天 19 点仍会盯车。临时盯车期间同一订阅到点，会转为定时盯车，按原计划结束。其他订阅会等临时盯车结束，仍在时段内才会补查。")
+        GuideStep(5, "恢复今日计划",
+            "定时盯车时点「已上车」，只暂停今天这一条。误点后回到首页，点「恢复今日计划」。如果还在时段内，会接着盯到原定结束时间。", last = true)
     }
     PrimaryButton("新建盯车订阅", vm::create, icon = Icons.Default.Add)
+    SurfaceCard(onClick = { vm.openLive() }) {
+        Heading("只想看一眼？试试实时查车", Icons.Default.Search)
+        Hint("搜站名，按道路和方位选站台，再按线路号或终点筛选。每 15 秒刷新，离开页面即停止。最近查看的 3 个站台可以一键重看或清空。也可在订阅卡片点「查车」，不用开启盯车或提醒。")
+    }
 }
 
 @Composable
@@ -215,7 +221,7 @@ private fun DisplayGuide(vm: MainViewModel, prefs: UserPrefs) {
         Text("时钟图标旁是当前时间，大字是预计到站时间或待发时刻。示例车况固定，时钟与手机同步。",
             style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
-        Text("先在系统中开启「妙享背屏」，再到背屏设置调整镜头留白。轻触背屏可刷新，点「已上车」可结束盯车。",
+        Text("先在系统中开启「妙享背屏」，再到背屏设置调整镜头留白。轻触背屏可刷新，点「已上车」或「结束临时」可结束盯车。",
             style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
         Text("「背屏常驻」默认开启。盯车时划走车况会自动恢复，背屏休眠时等亮屏再恢复。想让车况划走后保持隐藏，可在下方设置里关闭常驻。",

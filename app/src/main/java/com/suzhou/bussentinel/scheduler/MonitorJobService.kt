@@ -63,7 +63,13 @@ class MonitorJobService : JobService() {
                 else -> null
             }
         } ?: return
-        if (graph.activeLoop != null || session.rule.id != id) return
+        if (session.rule.id != id) return
+        // Room may have just replaced a temporary session on this line. Allow its
+        // observer to close the old loop before testing ownership of the new one.
+        graph.activeLoop?.takeIf { it.session.token != session.token }?.let { previous ->
+            withTimeoutOrNull(2_000) { previous.finished.await() }
+        }
+        if (graph.activeLoop != null) return
         if (BusMonitorService.send(this, BusMonitorService.RESUME, id, session.token, fromJob = true)) {
             withTimeoutOrNull(4_500) {
                 while (graph.activeLoop == null) delay(100)

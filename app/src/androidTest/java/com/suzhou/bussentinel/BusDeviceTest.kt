@@ -127,13 +127,12 @@ class BusDeviceTest {
             delay(10)
             val replacement = requireNotNull(app.repository.begin(id, temporary = true))
             assertNotEquals(first.token, replacement.token)
-            app.repository.finish(id, first.token, today = true)
+            app.repository.stopByUser(id, first.token)
             assertEquals(replacement.token, app.repository.restore()?.token)
             assertFalse(app.dao.snoozes().any { it.subscriptionId == id })
-            app.repository.finish(id, replacement.token, today = true)
+            app.repository.stopByUser(id, replacement.token)
             assertNull(app.repository.restore())
-            assertEquals(java.time.LocalDate.now().toString(),
-                app.dao.snoozes().single { it.subscriptionId == id }.date)
+            assertFalse(app.dao.snoozes().any { it.subscriptionId == id })
             assertEquals(rule.copy(id = id), app.dao.get(id))
         } finally {
             app.repository.delete(id)
@@ -174,7 +173,7 @@ class BusDeviceTest {
             app.repository.setForegroundEnabled(true)
             val restarted = requireNotNull(app.repository.resumeOnOpen())
             assertEquals(resumed.snapshot.monitorEndEpochMs, restarted.snapshot.monitorEndEpochMs)
-            app.repository.finish(id, restarted.token, today = true)
+            app.repository.stopByUser(id, restarted.token)
             assertNull(app.repository.resumeOnOpen())
             assertFalse(app.repository.onScheduledStart(id))
             assertEquals(1, jobs().size)
@@ -262,7 +261,7 @@ class LiveCommuteTest {
             app.prefs.setIslandEnabled(false)
             val closed = waitForCard(2)
             withTimeout(5_000) { inset.first { it == 0 } }
-            assertEquals(listOf("立即刷新", "已上车(关)"), closed.actions.map { it.title.toString() })
+            assertEquals(listOf("立即刷新", "结束临时"), closed.actions.map { it.title.toString() })
             recall.send()
             assertTrue(BusMonitorService.send(context, BusMonitorService.EXPAND, id, row.sessionStartEpochMs))
             closed.actions.first().actionIntent.send()
@@ -361,7 +360,7 @@ class LiveCommuteTest {
             }
             assertFalse(app.repository.mayResume(id, token))
             assertNull(app.repository.restore())
-            assertTrue(app.dao.snoozes().any { it.subscriptionId == id })
+            assertFalse(app.dao.snoozes().any { it.subscriptionId == id })
         } finally {
             app.repository.delete(id)
             scenario.close()
@@ -473,6 +472,61 @@ class LiveCommuteTest {
             withTimeout(8_000) { while (app.runningMonitorToken != null) delay(100) }
             scenario.close()
             app.prefs.setIslandEnabled(prefs.islandEnabled)
+            app.prefs.hideUntil(prefs.hiddenUntil)
+            app.dao.write(original ?: RuntimeSnapshotEntity())
+            app.updateWidgets()
+        }
+    }
+
+    @Test fun realJobTakesOverAnEarlyTemporaryTripAndLeavesTheOriginalEndTime() = runBlocking<Unit> {
+        check(Build.HARDWARE in setOf("ranchu", "goldfish"))
+        val original = app.dao.runtime()
+        val prefs = app.prefs.data.first()
+        check(original?.isMonitoring != true && prefs.foregroundEnabled)
+        val candidate = liveRule().copy(name = "临时转定时", alertType = "OFF", departureReminder = false)
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        val now = ZonedDateTime.now()
+        val start = now.plusSeconds(86).withSecond(0).withNano(0)
+        val minute = start.hour * 60 + start.minute
+        check(minute in 1..1436 && start.dayOfMonth == now.dayOfMonth)
+        val rule = candidate.copy(startTimeMinute = minute, endTimeMinute = minute + 3)
+        val id = app.dao.upsert(rule)
+        try {
+            app.repository.rescheduleAll()
+            assertTrue(BusMonitorService.send(context, BusMonitorService.TEMPORARY, id))
+            val temp = withTimeout(20_000) {
+                app.dao.observeRuntime().filterNotNull().first {
+                    it.subscriptionId == id && it.isTemporaryMode && it.lastSuccessEpochMs > 0
+                }
+            }
+            fun ongoing() = notifications.activeNotifications.singleOrNull {
+                it.id == NotificationHelper.FOREGROUND_ID
+            }?.notification
+            withTimeout(5_000) { while (ongoing()?.actions?.lastOrNull()?.title != "结束临时") delay(100) }
+            val oldStop = requireNotNull(ongoing()).actions.last().actionIntent
+            device.pressHome()
+            val due = start.toInstant().toEpochMilli()
+            val scheduled = withTimeout(160_000) {
+                app.dao.observeRuntime().filterNotNull().first {
+                    it.subscriptionId == id && it.isMonitoring && !it.isTemporaryMode && it.lastSuccessEpochMs >= due
+                }
+            }
+            assertNotEquals(temp.sessionStartEpochMs, scheduled.sessionStartEpochMs)
+            assertEquals(due + 180_000, scheduled.monitorEndEpochMs)
+            withTimeout(10_000) {
+                while (app.runningMonitorToken != scheduled.sessionStartEpochMs ||
+                    ongoing()?.actions?.lastOrNull()?.title != "已上车(关)") delay(100)
+            }
+            oldStop.send()
+            delay(900)
+            assertEquals(scheduled.sessionStartEpochMs, app.repository.restore()?.token)
+            assertFalse(app.dao.snoozes().any { it.subscriptionId == id })
+            android.util.Log.i("BusAcceptance", "Temporary handoff at ${scheduled.sessionStartEpochMs - due} ms. " +
+                "New poll, original end time and stale notification isolation verified.")
+        } finally {
+            app.repository.delete(id)
+            withTimeout(10_000) { while (app.runningMonitorToken != null) delay(100) }
+            scenario.close()
             app.prefs.hideUntil(prefs.hiddenUntil)
             app.dao.write(original ?: RuntimeSnapshotEntity())
             app.updateWidgets()

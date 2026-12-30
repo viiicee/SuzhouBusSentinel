@@ -115,7 +115,7 @@ class NotificationHelper(private val context: Context) {
                 if (islandEnabled) addAction(0, "显示胶囊",
                     command(BusMonitorService.RECALL, rule.id, row.sessionStartEpochMs))
             }
-            .addAction(0, "已上车(关)", dismiss(row)).build()
+            .addAction(0, if (row.isTemporaryMode) "结束临时" else "已上车(关)", dismiss(row)).build()
     }
 
     fun cardAllowed(departure: Boolean = false) =
@@ -181,7 +181,7 @@ class NotificationHelper(private val context: Context) {
         val item = reminder(departure != null)
             .setContentTitle(title)
             .setContentText(message).setStyle(NotificationCompat.BigTextStyle().bigText(message))
-            .addAction(0, "已上车(停)", dismiss(row))
+            .addAction(0, if (row.isTemporaryMode) "结束临时" else "已上车(停)", dismiss(row))
             .build()
         val posted = cardAllowed(departure != null) && post(id, item)
         if (departure != null) manager.cancel(ALERT_ID)

@@ -1,0 +1,9 @@
+18:55:27 Launcher in foreground. No active monitoring service or card. Device zone Australia/Brisbane.
+18:59:54 No active card before the scheduled window.
+19:00:36 Monitoring notification 71 first observed. Main activity still in background.
+19:00:39 android.title=String (下班 · 28路（苏州中心北）)
+19:00:39 android.text=String (第1班 14分 · 6站  |  还有 9 分出门  |  下班 33分 · 15站)
+19:00:39 Foreground service active: False
+19:00:47 Scheduled session confirmed via main screen.
+19:00:55 Regular boarding paused only today.
+19:01:03 Restoring today resumed scheduled monitoring.

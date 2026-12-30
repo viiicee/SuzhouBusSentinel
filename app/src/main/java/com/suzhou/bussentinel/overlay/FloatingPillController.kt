@@ -76,6 +76,7 @@ class FloatingPillController(
     private val first = expandedView.findViewById<TextView>(R.id.firstBus)
     private val second = expandedView.findViewById<TextView>(R.id.nextBus)
     private val leave = expandedView.findViewById<TextView>(R.id.leaveAdvice)
+    private val dismiss = expandedView.findViewById<TextView>(R.id.dismissToday)
     private val updated = expandedView.findViewById<TextView>(R.id.lastUpdate)
     private val baseFlags = LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_LAYOUT_IN_SCREEN or
         LayoutParams.FLAG_NOT_TOUCH_MODAL
@@ -152,7 +153,7 @@ class FloatingPillController(
                 context.graph.scope.launch { store.setIslandEnabled(false) }
             }
         }
-        expandedView.findViewById<View>(R.id.dismissToday).setOnClickListener { onDismiss() }
+        dismiss.setOnClickListener { onDismiss() }
     }
 
     fun start(next: SubscriptionEntity) {
@@ -350,6 +351,7 @@ class FloatingPillController(
         title.text = context.getString(R.string.pill_title, current.shortRoute, current.stationName,
             if (current.endStation.isBlank()) "" else " (往${current.endStation})")
         title.contentDescription = "${title.text}，点击收起"
+        dismiss.setText(if (row.isTemporaryMode) R.string.stop_temporary else R.string.stop_today)
         updated.text = if (retry) "重试中" else ageText(row.lastSuccessEpochMs, System.currentTimeMillis())
         first.text = context.getString(R.string.pill_first, model.first.full,
             if (model.firstMissed) "（可能赶不上）" else "")

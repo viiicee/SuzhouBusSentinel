@@ -52,7 +52,7 @@ class RearActivity : ComponentActivity() {
                         onStop = {
                             if (current.preview) finishAndRemoveTask()
                             else graph.scope.launch {
-                                graph.repository.finish(current.rule.id, current.row.sessionStartEpochMs, today = true)
+                                graph.repository.stopByUser(current.rule.id, current.row.sessionStartEpochMs)
                             }
                         })
                 }

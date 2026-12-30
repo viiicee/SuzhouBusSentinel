@@ -211,6 +211,7 @@ class MainActivity : ComponentActivity() {
                         Page.GUIDE -> guideState.SaveableStateProvider("usage") {
                             UsageGuideScreen(model, needed, prefs)
                         }
+                        Page.LIVE -> LiveLookupScreen(model, rules)
                         Page.PICK -> StationRoutePickerScreen(model)
                         Page.EDIT -> SubscriptionEditorScreen(model, prefs.islandEnabled)
                         Page.PERMISSIONS -> PermissionCheckScreen(model, needed, rear, prefs) { permission ->

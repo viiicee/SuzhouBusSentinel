@@ -129,7 +129,7 @@ fun RearCard(
                     Box(Modifier.weight(1f).height(unit * 44f)
                         .background(Color(0xFF0C503E), RoundedCornerShape(50))
                         .clickable { onStop?.invoke() }, Alignment.Center) {
-                        PanelLabel(if (preview) "退出预览" else "已上车", font(16f), mint)
+                        PanelLabel(if (preview) "退出预览" else if (row.isTemporaryMode) "结束临时" else "已上车", font(16f), mint)
                     }
                 }
             } else {

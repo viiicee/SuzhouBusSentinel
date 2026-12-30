@@ -29,7 +29,7 @@ internal class MonitorLoop(
     private val refresh = Channel<Unit>(Channel.CONFLATED)
     val finished = CompletableDeferred<Unit>()
     val pill = FloatingPillController(context, scope, onRefresh = ::refreshNow,
-        onDismiss = { graph.scope.launch { graph.repository.finish(session.rule.id, session.token, true) } })
+        onDismiss = { graph.scope.launch { graph.repository.stopByUser(session.rule.id, session.token) } })
     val rear = RearController(context, scope)
 
     fun refreshNow() { refresh.trySend(Unit) }

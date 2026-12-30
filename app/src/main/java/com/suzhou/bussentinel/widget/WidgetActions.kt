@@ -26,7 +26,7 @@ class CloseFromWidget : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val id = parameters[ruleKey] ?: return
         val token = parameters[tokenKey] ?: return
-        context.graph.repository.finish(id, token, today = true)
+        context.graph.repository.stopByUser(id, token)
     }
 }
 

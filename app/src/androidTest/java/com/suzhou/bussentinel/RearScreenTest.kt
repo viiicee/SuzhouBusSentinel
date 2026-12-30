@@ -193,7 +193,7 @@ class RearScreenTest {
             android.util.Log.i("BusAcceptance",
                 "Rear return $attempt on display ${after.displayId} in $elapsed ms, same session and primary task")
         }
-        app.repository.finish(requireNotNull(row.subscriptionId), row.sessionStartEpochMs, today = true)
+        app.repository.stopByUser(requireNotNull(row.subscriptionId), row.sessionStartEpochMs)
         assertStaysClosed("boarding")
     }
 

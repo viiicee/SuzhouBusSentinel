@@ -100,6 +100,20 @@ fun HomeScreen(
         HomeHeader(vm, panel != null)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            item(key = "live") {
+                Surface(onClick = { vm.openLive() }, modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp), color = colors.primaryContainer) {
+                    Row(Modifier.padding(horizontal = 15.dp, vertical = 15.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Search, null, Modifier.size(23.dp), colors.primary)
+                        Spacer(Modifier.width(10.dp))
+                        Text("实时查车", style = MaterialTheme.typography.titleMedium, color = colors.onPrimaryContainer)
+                        Spacer(Modifier.width(12.dp))
+                        Hint("搜站名，无需订阅", Modifier.weight(1f), colors.onPrimaryContainer)
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), colors.primary)
+                    }
+                }
+            }
             if (!prefs.foregroundEnabled) item(key = "paused") {
                 SurfaceCard(onClick = { vm.navigate(Page.PERMISSIONS) }) {
                     Heading("自动盯车已暂停")
@@ -178,10 +192,11 @@ fun HomeScreen(
                         }
                     }
                     items(home.rules, key = { it.id }) { rule ->
-                        val current = row?.subscriptionId == rule.id
+                        val current = row?.takeIf { it.subscriptionId == rule.id }
                         SubscriptionCard(rule, current, prefs.islandEnabled, rule.id in home.snoozed,
                             home.next[rule.id]?.takeIf { prefs.foregroundEnabled }?.let { nextText(it) },
                             toggle = { vm.setEnabled(rule, it) }, edit = { vm.edit(rule) },
+                            lookup = { vm.openLive(rule) }, restore = { vm.restoreToday(rule.id) },
                             start = {
                                 if (!prefs.foregroundEnabled) startPaused = rule
                                 else if (row == null) vm.send(BusMonitorService.TEMPORARY, rule.id)
@@ -215,7 +230,7 @@ fun HomeScreen(
     replace?.let { target ->
         AlertDialog(onDismissRequest = { replace = null }, modifier = Modifier.privateInOverview(),
             title = { Text("开始新的临时盯车？") },
-            text = { Text("将结束当前监控，改为盯住「${target.name}」30 分钟，自动订阅设置保持不变。") },
+            text = { Text("将改为盯住「${target.name}」30 分钟。结束后，仍在时段内的计划会继续。只想看一下车况，可以点「查车」。") },
             confirmButton = { TextButton({
                 replace = null
                 vm.send(BusMonitorService.TEMPORARY, target.id)
@@ -236,8 +251,8 @@ private fun InfoLine(icon: ImageVector, text: String) {
 
 @Composable
 private fun SubscriptionCard(
-    rule: SubscriptionEntity, active: Boolean, islandEnabled: Boolean, snoozed: Boolean, next: String?,
-    toggle: (Boolean) -> Unit, edit: () -> Unit, start: () -> Unit
+    rule: SubscriptionEntity, active: RuntimeSnapshotEntity?, islandEnabled: Boolean, snoozed: Boolean, next: String?,
+    toggle: (Boolean) -> Unit, edit: () -> Unit, lookup: () -> Unit, restore: () -> Unit, start: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     SurfaceCard {
@@ -265,21 +280,38 @@ private fun SubscriptionCard(
             }
             Hint("$whenToAlert · ${rule.reminderMode.label}", Modifier.padding(start = 26.dp, top = 4.dp))
         }
-        if (!active && rule.isEnabled && (snoozed || next != null)) {
-            Hint(listOfNotNull("今日已关闭".takeIf { snoozed }, next?.let { "下次盯车 $it" }).joinToString(separator),
-                Modifier.padding(top = 10.dp))
+        if (snoozed) {
+            Surface(Modifier.fillMaxWidth().padding(top = 10.dp), shape = MaterialTheme.shapes.small,
+                color = colors.tertiaryContainer) {
+                Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Hint("今日已暂停", Modifier.weight(1f), colors.onTertiaryContainer)
+                    TextButton(restore) { Text("恢复今日计划", color = colors.onTertiaryContainer) }
+                }
+            }
+        }
+        if (active?.isTemporaryMode != false && rule.isEnabled && next != null) {
+            Hint("下次定时盯车 $next", Modifier.padding(top = 10.dp),
+                if (active != null && !snoozed) colors.secondary else colors.onSurfaceVariant)
         }
         HorizontalDivider(Modifier.padding(top = 14.dp, bottom = 6.dp), color = colors.outlineVariant)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(start, contentPadding = PaddingValues(horizontal = 6.dp)) {
-                Icon(Icons.Default.PlayArrow, null, Modifier.size(21.dp))
-                Text(if (active) "临时盯车 30 分钟" else "立即临时盯车")
+            TextButton(lookup, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                if (!compact) Icon(Icons.Default.Search, null, Modifier.size(19.dp))
+                Text("查车")
             }
+            if (active == null) {
+                TextButton(start, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                    if (!compact) Icon(Icons.Default.PlayArrow, null, Modifier.size(21.dp))
+                    Text("立即临时盯车", style = MaterialTheme.typography.labelLarge)
+                }
+            } else Hint(if (active.isTemporaryMode) "临时盯车中" else "定时盯车中", color = colors.secondary)
             TextButton(edit, Modifier.semantics { contentDescription = "编辑${rule.name}" },
                 contentPadding = PaddingValues(horizontal = 6.dp)) {
-                Icon(Icons.Default.Edit, null, Modifier.size(17.dp), tint = colors.onSurfaceVariant)
-                Spacer(Modifier.width(5.dp))
+                if (!compact) {
+                    Icon(Icons.Default.Edit, null, Modifier.size(17.dp), tint = colors.onSurfaceVariant)
+                    Spacer(Modifier.width(5.dp))
+                }
                 Text("编辑", color = colors.onSurfaceVariant)
             }
         }
@@ -306,7 +338,7 @@ private fun CurrentCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(9.dp).background(if (failed) AlertRed else Emerald, CircleShape))
                 Spacer(Modifier.width(8.dp))
-                Text((if (row.isTemporaryMode) "临时盯车中" else "盯车中") + " · 剩余 $left 分钟",
+                Text((if (row.isTemporaryMode) "临时盯车中" else "定时盯车中") + " · 剩余 $left 分钟",
                     Modifier.weight(1f), color = if (failed) Color(0xFFFFA7A0) else Color(0xFF62EDBC),
                     style = MaterialTheme.typography.titleSmall)
                 IconButton(onRefresh) { Icon(Icons.Default.Refresh, "立即刷新", tint = faded) }
@@ -335,6 +367,8 @@ private fun CurrentCard(
                 Hint((if (failed) "车况重试中 · " else "") + ageText(row.lastSuccessEpochMs, now),
                     Modifier.padding(top = 8.dp), if (failed) Color(0xFFFFB1A9) else faded)
             }
+            Hint(if (row.isTemporaryMode) "仅本次盯车，结束后保留定时计划" else "点已上车可暂停今天的计划，之后可恢复",
+                Modifier.padding(top = 8.dp), faded)
             HorizontalDivider(Modifier.padding(top = 12.dp, bottom = 4.dp), color = Color(0xFF354361))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
@@ -347,7 +381,7 @@ private fun CurrentCard(
                 TextButton(onStop, contentPadding = PaddingValues(horizontal = 4.dp)) {
                     Icon(Icons.Default.Check, null, Modifier.size(19.dp), Color(0xFF64EDBD))
                     Spacer(Modifier.width(4.dp))
-                    Text("已上车 · 停止", color = Color(0xFF64EDBD), fontSize = 14.sp)
+                    Text(if (row.isTemporaryMode) "结束临时盯车" else "已上车 · 停止", color = Color(0xFF64EDBD), fontSize = 14.sp)
                 }
             }
         }

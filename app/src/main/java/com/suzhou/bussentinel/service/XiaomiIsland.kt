@@ -86,7 +86,7 @@ object XiaomiIsland {
                 }
                 putJsonObject("hintInfo") {
                     put("type", 1)
-                    put("title", "已上车")
+                    put("title", if (row.isTemporaryMode) "结束临时" else "已上车")
                     putJsonObject("actionInfo") { put("action", STOP); put("clickWithCollapse", true) }
                 }
             }
@@ -104,7 +104,7 @@ object XiaomiIsland {
             putBundle("miui.focus.actions", Bundle().apply {
                 val stop = notification.actions.last()
                 putParcelable(STOP, Notification.Action.Builder(
-                    Icon.createWithResource(context, R.drawable.ic_close), "已上车", stop.actionIntent
+                    Icon.createWithResource(context, R.drawable.ic_close), if (row.isTemporaryMode) "结束临时" else "已上车", stop.actionIntent
                 ).build())
             })
         }

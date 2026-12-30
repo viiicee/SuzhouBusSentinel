@@ -8,16 +8,15 @@ import com.suzhou.bussentinel.data.api.*
 import com.suzhou.bussentinel.data.local.*
 import com.suzhou.bussentinel.domain.logic.SubscriptionRules
 import com.suzhou.bussentinel.domain.logic.withAutomaticName
+import com.suzhou.bussentinel.domain.model.nextText
 import com.suzhou.bussentinel.graph
 import com.suzhou.bussentinel.service.BusMonitorService
-import java.net.SocketTimeoutException
-import java.net.UnknownHostException
 import java.time.ZonedDateTime
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 
-enum class Page { HOME, PICK, EDIT, PERMISSIONS, REAR, ISLAND, GUIDE }
+enum class Page { HOME, LIVE, PICK, EDIT, PERMISSIONS, REAR, ISLAND, GUIDE }
 
 data class HomeData(
     val rules: List<SubscriptionEntity>,
@@ -40,6 +39,7 @@ data class PickerState(
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val graph = app.graph
+    internal val lookup = LiveLookup(viewModelScope, { graph.api })
     private val ticks = MutableStateFlow(0L)
     val home: StateFlow<HomeData?> = combine(graph.dao.observeRules(), graph.dao.observeRuntime(),
         graph.dao.observeSnoozes(), ticks) { rules, row, days, _ ->
@@ -71,8 +71,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val session = graph.repository.resumeOnOpen()
             ticks.value = System.currentTimeMillis()
             if (session == null) return@launch
-            if (graph.activeLoop?.backgroundJob == true ||
-                graph.repository.mayResume(session.rule.id, session.token)) {
+            if (graph.activeLoop?.backgroundJob == true || graph.runningMonitorToken != session.token) {
                 send(BusMonitorService.RESUME, session.rule.id, session.token)
             }
         }
@@ -100,12 +99,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun navigate(to: Page) {
         if (page == to) return
+        if (page == Page.LIVE) lookup.setVisible(false)
         if (to == Page.HOME) parents.clear() else parents.addLast(page)
         page = to
     }
 
     fun back() {
         if (saving) return
+        if (page == Page.LIVE) {
+            if (lookup.backToSearch()) return
+            lookup.setVisible(false)
+        }
         queryJob?.cancel()
         page = when {
             page == Page.PICK && replacing -> Page.EDIT
@@ -159,7 +163,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val results = withContext(Dispatchers.IO) { graph.api.search(query) }
                 picker = picker.copy(stations = results, searching = false)
             } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { picker = picker.copy(searching = false, message = errorText(e)) }
+            catch (e: Exception) { picker = picker.copy(searching = false, message = busErrorText(e)) }
         }
     }
 
@@ -182,27 +186,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 picker = picker.copy(loadingRoutes = false, routes = list)
             } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { picker = picker.copy(loadingRoutes = false, message = errorText(e)) }
+            catch (e: Exception) { picker = picker.copy(loadingRoutes = false, message = busErrorText(e)) }
         }
-    }
-
-    private fun errorText(error: Exception) = when (error) {
-        is SocketTimeoutException -> "公交接口响应超时，请稍后重试"
-        is UnknownHostException -> "无法连接公交服务，请检查网络"
-        is DecryptionHeaderMissingException -> "公交数据缺少解密信息，请稍后重试"
-        is BusResponseException -> error.message?.take(80)?.ifBlank { null } ?: "公交服务暂不可用"
-        else -> "获取车况失败，请检查网络后重试"
     }
 
     fun select(route: RouteDto) { picker = picker.copy(route = route) }
     fun accept() {
         val station = picker.station ?: return
         val route = picker.route ?: return
-        updateDraft(draft.copy(stationId = station.stationId, stationName = station.stationName,
-            stationRoadHint = station.hint, stationLat = station.latitude, stationLng = station.longitude,
-            routeId = route.routeId, routeName = route.label, segmentId = route.segmentId,
-            endStation = route.endStation))
+        updateDraft(draft.withTarget(station, route))
         page = Page.EDIT
+    }
+
+    fun openLive(rule: SubscriptionEntity? = null) {
+        lookup.open(rule)
+        navigate(Page.LIVE)
+    }
+
+    fun subscribe(station: StationDto, route: RouteDto) {
+        fromPicker = false
+        replacing = false
+        draft = SubscriptionEntity().withAutomaticName(true).withTarget(station, route)
+        formError = null
+        navigate(Page.EDIT)
     }
 
     fun updateDraft(value: SubscriptionEntity) {
@@ -259,7 +265,40 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun stop(row: RuntimeSnapshotEntity) {
         graph.scope.launch {
-            graph.repository.finish(row.subscriptionId ?: return@launch, row.sessionStartEpochMs, today = true)
+            val id = row.subscriptionId ?: return@launch
+            if (!graph.repository.stopByUser(id, row.sessionStartEpochMs)) return@launch
+            if (row.isTemporaryMode) {
+                refreshSchedule()
+                notices.trySend("临时盯车已结束，定时计划不变")
+            } else if (graph.dao.snoozes().any { it.subscriptionId == id && it.date == ZonedDateTime.now().toLocalDate().toString() }) {
+                notices.trySend("今日计划已暂停，可在订阅卡片上恢复")
+            }
+        }
+    }
+
+    fun restoreToday(id: Long) {
+        graph.scope.launch {
+            if (!graph.repository.restoreToday(id)) {
+                ticks.value = System.currentTimeMillis()
+                return@launch
+            }
+            val rule = graph.dao.get(id) ?: return@launch
+            val now = ZonedDateTime.now()
+            val message = when {
+                !rule.isEnabled -> "已取消今日暂停，订阅开关仍关闭"
+                !graph.prefs.data.first().foregroundEnabled -> "已取消今日暂停，请开启前台服务以自动盯车"
+                graph.calculator.activeEnd(rule, now) != null -> {
+                    val active = graph.repository.restore()
+                    if (active != null && active.rule.id != id && active.snapshot.isTemporaryMode)
+                        "计划已恢复，临时盯车结束后会补查仍在进行的时段"
+                    else "今日计划已恢复，按原定结束时间盯车"
+                }
+                else -> graph.calculator.next(rule, now)?.let {
+                    "已取消今日暂停，下次盯车 ${nextText(it)}"
+                } ?: "已取消今日暂停，当前没有可用时段"
+            }
+            refreshSchedule()
+            notices.trySend(message)
         }
     }
 
