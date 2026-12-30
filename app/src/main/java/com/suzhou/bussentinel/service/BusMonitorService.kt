@@ -12,6 +12,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.suzhou.bussentinel.data.Session
 import com.suzhou.bussentinel.data.local.RuntimeSnapshotEntity
+import com.suzhou.bussentinel.domain.logic.MonitorContinuity
 import com.suzhou.bussentinel.domain.logic.Polling
 import com.suzhou.bussentinel.graph
 import com.suzhou.bussentinel.overlay.FloatingPillController
@@ -19,6 +20,7 @@ import com.suzhou.bussentinel.overlay.IslandMode
 import com.suzhou.bussentinel.rear.RearController
 import com.suzhou.bussentinel.scheduler.AlarmReceiver
 import com.suzhou.bussentinel.scheduler.AlarmScheduler
+import com.suzhou.bussentinel.ui.MainActivity
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
@@ -56,7 +58,8 @@ class BusMonitorService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val id = intent?.getLongExtra(AlarmScheduler.ID, 0) ?: 0
         if (!foreground) {
-            if (id > 0) graph.notifications.blocked(id)
+            if (intent?.action == RESUME) graph.notifications.resumeBlocked()
+            else if (id > 0) graph.notifications.blocked(id)
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -76,10 +79,15 @@ class BusMonitorService : Service() {
                         stopSelfResult(startId)
                         return@withLock
                     }
+                    val token = intent?.getLongExtra(AlarmReceiver.TOKEN, 0) ?: 0
+                    if ((intent?.action == RESUME || token != 0L) &&
+                        !MonitorContinuity.matches(session.snapshot, id, token, System.currentTimeMillis())) {
+                        // A delayed command must neither activate nor stop a replacement session.
+                        if (active == null) stopSelfResult(startId)
+                        return@withLock
+                    }
                     val changed = session.token != active?.token || session.rule.id != active?.rule?.id
                     if (changed) activate(session)
-                    val token = intent?.getLongExtra(AlarmReceiver.TOKEN, 0) ?: 0
-                    if (token != 0L && token != session.token) return@withLock
                     when (intent?.action) {
                         REFRESH -> if (!changed) refresh.trySend(Unit)
                         RECALL, EXPAND -> if (graph.prefs.data.first().islandEnabled) {
@@ -102,6 +110,7 @@ class BusMonitorService : Service() {
         monitoring?.cancel()
         refresh.tryReceive()
         active = session
+        graph.runningMonitorToken = session.token
         graph.notifications.clearBlocked()
         pill.start(session.rule)
         rear.start(session.token)
@@ -118,6 +127,7 @@ class BusMonitorService : Service() {
                 }.distinctUntilChanged()
                 var lastWalk = session.rule.walkMinutes
                 var lastName = session.rule.name
+                var lastTitle = ""
                 combine(graph.dao.observeRuntime(), graph.prefs.data, rules) { row, prefs, rule ->
                     Triple(row, prefs, rule)
                 }.collectLatest { (row, prefs, rule) ->
@@ -137,8 +147,10 @@ class BusMonitorService : Service() {
                         prefs.island.mode == IslandMode.SYSTEM &&
                         XiaomiIsland.support(this@BusMonitorService).available
                     if (notified != state || requestedIsland != wantsNative || islandEnabled != prefs.islandEnabled ||
-                        lastWalk != rule.walkMinutes || lastName != rule.name) {
-                        native = graph.notifications.update(rule, state, prefs.islandEnabled, wantsNative)
+                        lastWalk != rule.walkMinutes || lastName != rule.name || lastTitle != prefs.notificationTitle) {
+                        native = graph.notifications.update(rule, state, prefs.islandEnabled, wantsNative,
+                            prefs.notificationTitle)
+                        lastTitle = prefs.notificationTitle
                         lastWalk = rule.walkMinutes
                         lastName = rule.name
                         islandEnabled = prefs.islandEnabled
@@ -172,6 +184,18 @@ class BusMonitorService : Service() {
         graph.scope.launch { graph.repository.finish(session.rule.id, session.token, today) }
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // Some launchers remove only the UI task. Keep polling without touching the
+        // activity, timer, or alert state. A rear-display dismissal is independent.
+        if (rootIntent?.component?.className == MainActivity::class.java.name) {
+            active?.token?.let { token ->
+                graph.scope.launch { graph.repository.checkAfterLeaving(token) }
+                refresh.trySend(Unit)
+            }
+        }
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         if (::pill.isInitialized) pill.configurationChanged()
@@ -184,6 +208,7 @@ class BusMonitorService : Service() {
     }
 
     override fun onDestroy() {
+        graph.runningMonitorToken = null
         scope.cancel()
         if (::pill.isInitialized) pill.destroy()
         if (::rear.isInitialized) rear.destroy()
@@ -196,6 +221,7 @@ class BusMonitorService : Service() {
     companion object {
         const val TEMPORARY = "com.suzhou.bussentinel.TEMPORARY"
         const val SCHEDULED = "com.suzhou.bussentinel.SCHEDULED"
+        const val RESUME = "com.suzhou.bussentinel.RESUME"
         const val REFRESH = "com.suzhou.bussentinel.REFRESH"
         const val RECALL = "com.suzhou.bussentinel.RECALL"
         const val EXPAND = "com.suzhou.bussentinel.EXPAND"
@@ -210,7 +236,8 @@ class BusMonitorService : Service() {
             true
         } catch (error: RuntimeException) {
             if (error !is IllegalStateException && error !is SecurityException) throw error
-            context.graph.notifications.blocked(id)
+            if (action == RESUME) context.graph.notifications.resumeBlocked()
+            else context.graph.notifications.blocked(id)
             false
         }
     }

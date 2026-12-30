@@ -8,6 +8,7 @@ import androidx.work.*
 import com.suzhou.bussentinel.graph
 import com.suzhou.bussentinel.service.BusMonitorService
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.first
 
 internal val ruleKey = ActionParameters.Key<Long>("subscription")
 internal val tokenKey = ActionParameters.Key<Long>("token")
@@ -15,7 +16,9 @@ internal val tokenKey = ActionParameters.Key<Long>("token")
 class StartFromWidget : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val id = parameters[ruleKey] ?: return
-        BusMonitorService.send(context, BusMonitorService.TEMPORARY, id)
+        if (context.graph.prefs.data.first().foregroundEnabled) {
+            BusMonitorService.send(context, BusMonitorService.TEMPORARY, id)
+        }
     }
 }
 

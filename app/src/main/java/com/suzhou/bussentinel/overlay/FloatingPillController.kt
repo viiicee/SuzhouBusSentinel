@@ -388,6 +388,8 @@ class FloatingPillController(
         params.height = LayoutParams.WRAP_CONTENT
         if (frame == null && !drag) reposition()
         try {
+            // A system cleanup can remove the window without destroying the service.
+            if (attached && root.parent == null) attached = false
             if (attached) manager.updateViewLayout(root, params)
             else {
                 manager.addView(root, params)

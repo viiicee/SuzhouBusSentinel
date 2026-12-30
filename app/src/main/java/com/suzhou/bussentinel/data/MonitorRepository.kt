@@ -3,11 +3,13 @@ package com.suzhou.bussentinel.data
 import androidx.room.withTransaction
 import com.suzhou.bussentinel.AppContainer
 import com.suzhou.bussentinel.data.local.*
+import com.suzhou.bussentinel.domain.logic.MonitorContinuity
 import com.suzhou.bussentinel.domain.logic.Polling
 import com.suzhou.bussentinel.domain.logic.SubscriptionRules
 import java.time.LocalDate
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -21,6 +23,37 @@ class MonitorRepository(private val app: AppContainer) {
     private val dao get() = app.dao
     private val alarms get() = app.alarms
     private suspend fun snooze(id: Long) = dao.snoozes().firstOrNull { it.subscriptionId == id }?.date
+
+    private suspend fun foregroundEnabled() = app.prefs.data.first().foregroundEnabled
+
+    suspend fun setForegroundEnabled(enabled: Boolean) = lock.withLock {
+        app.prefs.foregroundEnabled(enabled)
+        if (!enabled) app.notifications.clearBlocked()
+        rescheduleLocked(recoverWindow = enabled)
+    }
+
+    suspend fun mayResume(id: Long, token: Long, afterLeaving: Boolean = false): Boolean = lock.withLock {
+        val row = dao.runtime() ?: return@withLock false
+        val now = System.currentTimeMillis()
+        val running = app.runningMonitorToken
+        val enabled = foregroundEnabled()
+        // Screen-off polling can take 30 s. If the 20 s UI check arrived first,
+        // restore the normal one-shot alarm until the next poll renews it.
+        if (afterLeaving && enabled && running == token && MonitorContinuity.matches(row, id, token, now)) {
+            alarms.checkContinuity(row)
+        }
+        MonitorContinuity.canResume(row, id, token, now, enabled, running) &&
+            dao.get(id)?.let { row.isTemporaryMode || it.isEnabled } == true
+    }
+
+    // Serialize task callbacks with boarding, deleting, switching and disabling.
+    // No orphan alarm can be installed by an old UI snapshot after the user stops.
+    suspend fun checkAfterLeaving(token: Long) = lock.withLock {
+        val row = dao.runtime() ?: return@withLock
+        if (row.sessionStartEpochMs == token && foregroundEnabled()) {
+            alarms.checkContinuity(row, leaving = true)
+        }
+    }
 
     suspend fun save(input: SubscriptionEntity): String? = lock.withLock {
         val candidate = input.copy(name = input.name.trim())
@@ -51,7 +84,8 @@ class MonitorRepository(private val app: AppContainer) {
             alarms.cancelStop(id)
             app.notifications.cancelAlert()
         }
-        alarms.schedule(candidate.copy(id = id), snooze(id))
+        if (foregroundEnabled()) alarms.schedule(candidate.copy(id = id), snooze(id))
+        else alarms.cancelStart(id)
         app.refreshWidgets()
         null
     }
@@ -70,13 +104,22 @@ class MonitorRepository(private val app: AppContainer) {
         app.refreshWidgets()
     }
 
-    suspend fun rescheduleAll(reboot: Boolean = false, clockChanged: Boolean = false) = lock.withLock {
+    suspend fun rescheduleAll(
+        reboot: Boolean = false, clockChanged: Boolean = false, recoverWindow: Boolean = false,
+    ) = lock.withLock {
+        rescheduleLocked(reboot, clockChanged, recoverWindow)
+    }
+
+    private suspend fun rescheduleLocked(
+        reboot: Boolean = false, clockChanged: Boolean = false, recoverWindow: Boolean = false,
+    ) {
         val row = dao.runtime()
+        val enabled = foregroundEnabled()
         val now = System.currentTimeMillis()
         val rule = row?.subscriptionId?.let { dao.get(it) }
         val end = if (rule != null && clockChanged && !row.isTemporaryMode)
             app.calculator.activeEnd(rule, ZonedDateTime.now(), snooze(rule.id)) else row?.monitorEndEpochMs
-        val clear = row?.isMonitoring == true && (reboot || rule == null || end == null || end <= now)
+        val clear = row?.isMonitoring == true && (!enabled || reboot || rule == null || end == null || end <= now)
         if (clear) {
             dao.write(RuntimeSnapshotEntity())
             row?.subscriptionId?.let { alarms.cancelStop(it) }
@@ -87,27 +130,33 @@ class MonitorRepository(private val app: AppContainer) {
         }
         val suppressed = dao.snoozes().associate { it.subscriptionId to it.date }
         dao.all().forEach {
-            alarms.schedule(it, suppressed[it.id], (clockChanged || reboot) && (clear || row?.isMonitoring != true))
+            if (enabled) {
+                alarms.schedule(it, suppressed[it.id], (recoverWindow || clockChanged || reboot) &&
+                    (clear || row?.isMonitoring != true))
+            } else alarms.cancelStart(it.id)
         }
         app.refreshWidgets()
     }
 
     suspend fun onAlarm(id: Long): Boolean = lock.withLock {
+        if (!foregroundEnabled()) return@withLock false
         val rule = dao.get(id) ?: return@withLock false
         val snooze = snooze(id)
         alarms.schedule(rule, snooze)
         app.calculator.activeEnd(rule, ZonedDateTime.now(), snooze) != null
     }
 
-    suspend fun restore(): Session? = lock.withLock { active() }
+    suspend fun restore(): Session? = lock.withLock { if (foregroundEnabled()) active() else null }
 
     private suspend fun active(): Session? {
         val state = dao.runtime()?.takeIf { it.activeAt(System.currentTimeMillis()) } ?: return null
         val rule = state.subscriptionId?.let { dao.get(it) } ?: return null
+        if (!state.isTemporaryMode && !rule.isEnabled) return null
         return Session(rule, state)
     }
 
     suspend fun begin(id: Long, temporary: Boolean): Session? = lock.withLock {
+        if (!foregroundEnabled()) return@withLock null
         val previous = active()
         val rule = dao.get(id) ?: return@withLock previous
         val now = System.currentTimeMillis()
@@ -125,6 +174,7 @@ class MonitorRepository(private val app: AppContainer) {
         app.prefs.hideUntil(0)
         dao.write(fresh)
         alarms.stopAt(id, end)
+        alarms.checkContinuity(fresh)
         app.refreshWidgets()
         Session(rule, fresh)
     }
@@ -139,7 +189,7 @@ class MonitorRepository(private val app: AppContainer) {
             dao.write(RuntimeSnapshotEntity())
         }
         alarms.cancelStop(id)
-        dao.get(id)?.let { alarms.schedule(it, snooze(id)) }
+        if (foregroundEnabled()) dao.get(id)?.let { alarms.schedule(it, snooze(id)) }
         app.notifications.cancelAlert()
         // The stop broadcast must stay alive until Glance has accepted the idle update.
         app.updateWidgets()
@@ -165,6 +215,7 @@ class MonitorRepository(private val app: AppContainer) {
                     alertsAllowed = app.notifications.alertsAllowed(rule.reminderMode),
                     departuresAllowed = app.notifications.alertsAllowed(rule.reminderMode, departure = true))
             dao.write(result.row)
+            alarms.checkContinuity(result.row)
             // Delivery and stop operations share this lock. A late network reply
             // cannot post over the user's stop, or use an obsolete alert mode.
             if (result.row.activeAt(System.currentTimeMillis()) && (result.alert || result.departure != null)) {

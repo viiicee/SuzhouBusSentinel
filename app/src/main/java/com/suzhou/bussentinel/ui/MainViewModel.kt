@@ -68,8 +68,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refreshSchedule() {
         viewModelScope.launch(Dispatchers.IO) {
-            graph.repository.rescheduleAll()
+            graph.repository.rescheduleAll(recoverWindow = true)
             ticks.value = System.currentTimeMillis()
+            val session = graph.repository.restore() ?: return@launch
+            if (graph.repository.mayResume(session.rule.id, session.token)) {
+                send(BusMonitorService.RESUME, session.rule.id, session.token)
+            }
+        }
+    }
+
+    fun hideFromRecents(hidden: Boolean) {
+        graph.scope.launch { graph.prefs.hideFromRecents(hidden) }
+    }
+
+    fun setNotificationTitle(value: String) {
+        graph.scope.launch { graph.prefs.notificationTitle(value) }
+    }
+
+    fun setForegroundEnabled(enabled: Boolean, startId: Long? = null) {
+        graph.scope.launch {
+            graph.repository.setForegroundEnabled(enabled)
+            ticks.value = System.currentTimeMillis()
+            if (enabled && startId != null) send(BusMonitorService.TEMPORARY, startId)
         }
     }
 

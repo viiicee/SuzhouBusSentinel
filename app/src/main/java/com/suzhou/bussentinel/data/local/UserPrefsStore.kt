@@ -21,6 +21,9 @@ data class UserPrefs(
     val island: IslandPlacement = IslandPlacement(),
     val rearPersistent: Boolean = true,
     val islandEnabled: Boolean = true,
+    val hideFromRecents: Boolean = true,
+    val foregroundEnabled: Boolean = true,
+    val notificationTitle: String = "",
 )
 
 class UserPrefsStore(context: Context) {
@@ -32,6 +35,9 @@ class UserPrefsStore(context: Context) {
     private val vertical = intPreferencesKey("front_vertical_dp")
     private val gap = intPreferencesKey("front_gap_dp")
     private val hidden = longPreferencesKey("hidden_until")
+    private val hideTask = booleanPreferencesKey("hide_from_recents")
+    private val foreground = booleanPreferencesKey("monitor_foreground")
+    private val title = stringPreferencesKey("monitor_notification_title")
     private val rear = booleanPreferencesKey("rear_enabled")
     private val persistent = booleanPreferencesKey("rear_persistent")
     private val camera = intPreferencesKey("camera_percent")
@@ -44,7 +50,18 @@ class UserPrefsStore(context: Context) {
             it[camera] ?: 34, it[right] ?: false,
             IslandPlacement(IslandMode.entries.firstOrNull { m -> m.name == it[mode] } ?: IslandMode.AUTO,
                 it[vertical] ?: 0, it[gap] ?: 0), rearPersistent = it[persistent] ?: true,
-            islandEnabled = it[islandEnabledKey] ?: true)
+            islandEnabled = it[islandEnabledKey] ?: true,
+            hideFromRecents = it[hideTask] ?: true, foregroundEnabled = it[foreground] ?: true,
+            notificationTitle = it[title].orEmpty())
+    }
+
+    suspend fun hideFromRecents(hide: Boolean) { store.edit { it[hideTask] = hide } }
+    internal suspend fun foregroundEnabled(enable: Boolean) { store.edit { it[foreground] = enable } }
+
+    suspend fun notificationTitle(value: String) {
+        val clean = value.replace('\n', ' ').replace('\r', ' ').trim()
+        require(clean.codePointCount(0, clean.length) <= 24)
+        store.edit { if (clean.isEmpty()) it.remove(title) else it[title] = clean }
     }
 
     suspend fun position(ratio: Float, offset: Float) {

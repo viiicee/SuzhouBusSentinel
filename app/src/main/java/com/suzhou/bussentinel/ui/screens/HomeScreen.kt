@@ -95,10 +95,17 @@ fun HomeScreen(
     val row = home?.snapshot
     val running = home?.rules?.firstOrNull { it.id == row?.subscriptionId }
     var replace by remember { mutableStateOf<SubscriptionEntity?>(null) }
+    var startPaused by remember { mutableStateOf<SubscriptionEntity?>(null) }
     Column(Modifier.fillMaxSize()) {
         HomeHeader(vm, panel != null)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (!prefs.foregroundEnabled) item(key = "paused") {
+                SurfaceCard(onClick = { vm.navigate(Page.PERMISSIONS) }) {
+                    Heading("自动盯车已暂停")
+                    Hint("点此开启前台服务，恢复订阅计划和提醒。")
+                }
+            }
             if (missed > 0) item(key = "permissions") {
                 Surface(onClick = { vm.navigate(Page.PERMISSIONS) },
                     modifier = Modifier.fillMaxWidth(), color = colors.tertiaryContainer,
@@ -173,10 +180,11 @@ fun HomeScreen(
                     items(home.rules, key = { it.id }) { rule ->
                         val current = row?.subscriptionId == rule.id
                         SubscriptionCard(rule, current, prefs.islandEnabled, rule.id in home.snoozed,
-                            home.next[rule.id]?.let { nextText(it) },
+                            home.next[rule.id]?.takeIf { prefs.foregroundEnabled }?.let { nextText(it) },
                             toggle = { vm.setEnabled(rule, it) }, edit = { vm.edit(rule) },
                             start = {
-                                if (row == null) vm.send(BusMonitorService.TEMPORARY, rule.id)
+                                if (!prefs.foregroundEnabled) startPaused = rule
+                                else if (row == null) vm.send(BusMonitorService.TEMPORARY, rule.id)
                                 else replace = rule
                             })
                     }
@@ -191,6 +199,18 @@ fun HomeScreen(
                 }
             }
         }
+    }
+    startPaused?.let { target ->
+        AlertDialog(onDismissRequest = { startPaused = null }, modifier = Modifier.privateInOverview(),
+            title = { Text("开启前台服务并盯车？") },
+            text = { Text("将恢复定时盯车计划，并立即盯住「${target.name}」30 分钟。") },
+            confirmButton = {
+                TextButton({
+                    startPaused = null
+                    vm.setForegroundEnabled(true, target.id)
+                }) { Text("开启并盯车") }
+            },
+            dismissButton = { TextButton({ startPaused = null }) { Text("取消") } })
     }
     replace?.let { target ->
         AlertDialog(onDismissRequest = { replace = null }, modifier = Modifier.privateInOverview(),

@@ -31,6 +31,13 @@ class AlarmReceiver : BroadcastReceiver() {
                 AlarmScheduler.START -> if (app.repository.onAlarm(id)) {
                     BusMonitorService.send(context, BusMonitorService.SCHEDULED, id)
                 }
+                AlarmScheduler.RECOVER -> {
+                    val token = intent.getLongExtra(TOKEN, 0)
+                    val afterLeaving = intent.getBooleanExtra(AlarmScheduler.LEAVING, false)
+                    if (app.repository.mayResume(id, token, afterLeaving)) {
+                        BusMonitorService.send(context, BusMonitorService.RESUME, id, token)
+                    }
+                }
                 AlarmScheduler.RECHECK -> {
                     app.repository.onAlarm(id)
                     app.updateWidgets()

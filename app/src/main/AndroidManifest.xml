@@ -11,6 +11,7 @@
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <queries>
+        <package android:name="com.miui.securitycenter" />
         <provider android:authorities="miui.statusbar.notification.public" />
     </queries>
 
@@ -41,7 +42,8 @@
             <meta-data android:name="miui.rear.policy" android:value="1" />
         </activity>
         <service android:name=".service.BusMonitorService"
-            android:exported="false" android:foregroundServiceType="dataSync" />
+            android:exported="false" android:stopWithTask="false"
+            android:foregroundServiceType="dataSync" />
         <receiver android:name=".scheduler.AlarmReceiver" android:exported="false" />
         <receiver android:name=".scheduler.BootReceiver" android:exported="false">
             <intent-filter>

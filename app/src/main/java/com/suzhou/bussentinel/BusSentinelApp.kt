@@ -51,6 +51,9 @@ class AppContainer(private val app: Application) {
     val alarms by lazy { AlarmScheduler(app, calculator) }
     val notifications = NotificationHelper(app)
     val repository by lazy { MonitorRepository(this) }
+
+    // A Room snapshot may survive a process exit. This marker only lives with the service.
+    @Volatile internal var runningMonitorToken: Long? = null
     private val widgetLock = Mutex()
 
     suspend fun updateWidgets() {

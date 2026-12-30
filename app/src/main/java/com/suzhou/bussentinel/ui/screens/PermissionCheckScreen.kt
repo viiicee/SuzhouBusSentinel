@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.suzhou.bussentinel.data.local.SubscriptionEntity
+import com.suzhou.bussentinel.data.local.UserPrefs
 import com.suzhou.bussentinel.domain.model.departureEnabled
 import com.suzhou.bussentinel.rear.RearPanel
 import com.suzhou.bussentinel.service.NotificationHelper
@@ -85,7 +86,7 @@ fun openPermission(context: Context, kind: PermissionKind? = null) {
 @Composable
 fun PermissionCheckScreen(
     vm: MainViewModel, permissions: Map<PermissionKind, Boolean>, panel: RearPanel?,
-    request: (PermissionKind) -> Unit
+    prefs: UserPrefs, request: (PermissionKind) -> Unit
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
@@ -101,12 +102,14 @@ fun PermissionCheckScreen(
                     Text(if (count == total) "$total 项权限已开启" else "已开启 $count / $total 项权限",
                         style = MaterialTheme.typography.titleMedium, color = colors.onPrimaryContainer)
                     Spacer(Modifier.height(6.dp))
-                    Hint(if (count == total) "定时盯车和到站提醒所需权限已开启。" else
+                    Hint(if (!prefs.foregroundEnabled) "前台服务已关闭，定时盯车和提醒已暂停。"
+                    else if (count == total) "定时盯车和到站提醒所需权限已开启。" else
                         "开启以下权限，让提醒在通勤时准点送达。", color = colors.onPrimaryContainer)
                     Spacer(Modifier.height(12.dp))
                     LinearProgressIndicator(progress = { count.toFloat() / total }, modifier = Modifier.fillMaxWidth())
                 }
             }
+            BackgroundControls(vm, prefs)
             SurfaceCard {
                 permissions.keys.forEachIndexed { index, kind ->
                     if (index != 0) HorizontalDivider(color = colors.outlineVariant)

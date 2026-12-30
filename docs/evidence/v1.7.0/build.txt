@@ -1,0 +1,14 @@
+BUILD SUCCESSFUL in 2m 10s
+138 actionable tasks: 138 executed
+testDebugUnitTest passed 80 tests
+Verified using v2 scheme (APK Signature Scheme v2): true
+Signer #1 certificate SHA-256 digest: 86b71e807ff2b5918fd5b6ab9482b40b41aba9e40983e4572d5adb0e097b35b0
+Verified E:\SuzhouBusSentinel\dist\SuzhouBusSentinel-1.7.0-debug.apk (31050750 bytes)
+testReleaseUnitTest passed 80 tests
+Verified using v2 scheme (APK Signature Scheme v2): true
+Signer #1 certificate SHA-256 digest: 7443be86c81d6200bff30960f74a905ef0eb24663bdec34e322ac810698ea696
+Verified E:\SuzhouBusSentinel\dist\SuzhouBusSentinel-1.7.0-release.apk (4240141 bytes)
+debug lint: No issues found.
+release lint: No issues found.
+9ff55f74b4c6db9db1994ed7a000ef7a1d02e3cca84bd81e1a877b4186a4d609  SuzhouBusSentinel-1.7.0-debug.apk
+e60771d2b58c1b053ae91df7669367e57d1a1289523c63fb960958cb68d08f0a  SuzhouBusSentinel-1.7.0-release.apk

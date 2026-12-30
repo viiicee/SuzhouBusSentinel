@@ -16,6 +16,7 @@ import com.suzhou.bussentinel.data.api.BusJson
 import com.suzhou.bussentinel.data.local.*
 import com.suzhou.bussentinel.domain.model.hhmm
 import com.suzhou.bussentinel.overlay.FloatingPillController
+import com.suzhou.bussentinel.rear.RearDisplays
 import com.suzhou.bussentinel.service.BusMonitorService
 import com.suzhou.bussentinel.service.NotificationHelper
 import com.suzhou.bussentinel.ui.MainActivity
@@ -242,6 +243,139 @@ class LiveCommuteTest {
                 scenario.close()
                 app.updateWidgets()
             }
+        }
+    }
+
+    @Test fun removingMainTaskKeepsPollingNotificationIslandAndRearUntilBoarding() = runBlocking<Unit> {
+        check(Build.HARDWARE in setOf("ranchu", "goldfish") && Settings.canDrawOverlays(context))
+        check(device.executeShellCommand("settings get global overlay_display_devices").trim() in setOf("", "null"))
+        val prefs = app.prefs.data.first()
+        val original = app.dao.runtime()
+        check(original?.isMonitoring != true && prefs.foregroundEnabled)
+        val rule = liveRule().copy(name = "任务移除验收", isEnabled = false, alertType = "OFF", departureReminder = false)
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        val id = app.dao.upsert(rule)
+        val rear = RearDisplays.visible
+        val pill = FloatingPillController.occupiedTopPx
+        fun card() = notifications.activeNotifications.singleOrNull {
+            it.id == NotificationHelper.FOREGROUND_ID
+        }?.notification
+        try {
+            app.prefs.setIslandEnabled(true)
+            app.prefs.rear(true, 34, false)
+            app.prefs.rearPersistent(true)
+            device.executeShellCommand("settings put global overlay_display_devices 976x596/320")
+            withTimeout(10_000) {
+                while (RearDisplays.find(context) == null) delay(100)
+            }
+            assertTrue(BusMonitorService.send(context, BusMonitorService.TEMPORARY, id))
+            val before = withTimeout(30_000) {
+                app.dao.observeRuntime().filterNotNull().first { it.subscriptionId == id && it.lastSuccessEpochMs > 0 }
+            }
+            val token = before.sessionStartEpochMs
+            val panel = withTimeout(12_000) { rear.filterNotNull().first { !it.preview } }.displayId
+            withTimeout(5_000) { pill.first { it > 0 } }
+            app.prefs.notificationTitle("上班车况")
+            withTimeout(5_000) {
+                while (card()?.extras?.getCharSequence(android.app.Notification.EXTRA_TITLE)
+                        ?.startsWith("上班车况 · ") != true) delay(100)
+            }
+            scenario.onActivity { it.finishAndRemoveTask() }
+            withTimeout(10_000) {
+                while (scenario.state != androidx.lifecycle.Lifecycle.State.DESTROYED) delay(100)
+            }
+            val removed = System.currentTimeMillis()
+            val after = withTimeout(45_000) {
+                app.dao.observeRuntime().filterNotNull().first { it.lastSuccessEpochMs > removed }
+            }
+            assertEquals(before.monitorEndEpochMs, after.monitorEndEpochMs)
+            assertEquals(token, after.sessionStartEpochMs)
+            assertEquals(token, app.runningMonitorToken)
+            assertFalse(app.repository.mayResume(id, token))
+            assertTrue(pill.value > 0)
+            assertEquals(panel, rear.value?.displayId)
+            assertEquals(false, rear.value?.preview)
+            assertEquals(3, card()?.actions?.size)
+            val manager = context.getSystemService(android.app.ActivityManager::class.java)
+            assertFalse(manager.appTasks.any { it.taskInfo.baseActivity?.className == MainActivity::class.java.name })
+            android.util.Log.i("BusAcceptance", "Main task removed. Later live poll, title, FGS, island, rear and original deadline verified.")
+            requireNotNull(card()).actions.last().actionIntent.send()
+            withTimeout(10_000) {
+                while (app.runningMonitorToken != null || card() != null || pill.value > 0 || rear.value != null) delay(100)
+            }
+            assertFalse(app.repository.mayResume(id, token))
+            assertNull(app.repository.restore())
+            assertTrue(app.dao.snoozes().any { it.subscriptionId == id })
+        } finally {
+            app.repository.delete(id)
+            scenario.close()
+            device.executeShellCommand("settings delete global overlay_display_devices")
+            app.prefs.rear(prefs.rearEnabled, prefs.cameraPercent, prefs.cameraOnRight)
+            app.prefs.rearPersistent(prefs.rearPersistent)
+            app.prefs.setIslandEnabled(prefs.islandEnabled)
+            app.prefs.hideUntil(prefs.hiddenUntil)
+            app.prefs.notificationTitle(prefs.notificationTitle)
+            app.dao.write(original ?: RuntimeSnapshotEntity())
+            app.updateWidgets()
+        }
+    }
+
+    @Test fun interruptedServiceRecoversByAlarmWithoutExtendingOrReactivatingAfterPause() = runBlocking<Unit> {
+        check(Build.HARDWARE in setOf("ranchu", "goldfish") && app.alarms.exactAllowed())
+        val original = app.dao.runtime()
+        val prefs = app.prefs.data.first()
+        check(original?.isMonitoring != true && prefs.foregroundEnabled)
+        val rule = liveRule().copy(name = "恢复验收", isEnabled = false, alertType = "OFF", departureReminder = false)
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        val id = app.dao.upsert(rule)
+        fun shown() = notifications.activeNotifications.any { it.id == NotificationHelper.FOREGROUND_ID }
+        try {
+            app.prefs.setIslandEnabled(false)
+            assertTrue(BusMonitorService.send(context, BusMonitorService.TEMPORARY, id))
+            val row = withTimeout(30_000) {
+                app.dao.observeRuntime().filterNotNull().first { it.subscriptionId == id && it.lastSuccessEpochMs > 0 }
+            }
+            val token = row.sessionStartEpochMs
+            val end = row.monitorEndEpochMs
+            assertEquals(token, app.runningMonitorToken)
+            device.pressHome()
+            // Stop the service alone. This precludes START_STICKY and leaves the real
+            // session alarm as the only way to resume. Never issue a restart in this test.
+            assertTrue(context.stopService(android.content.Intent(context, BusMonitorService::class.java)))
+            withTimeout(8_000) { while (app.runningMonitorToken != null || shown()) delay(100) }
+            val lost = System.currentTimeMillis()
+            assertTrue(app.repository.mayResume(id, token))
+            assertFalse(app.repository.mayResume(id, token + 1))
+            assertFalse(app.repository.mayResume(id + 1, token))
+            val resumed = withTimeout(95_000) {
+                app.dao.observeRuntime().filterNotNull().first { it.lastSuccessEpochMs > lost }
+            }
+            assertEquals(token, app.runningMonitorToken)
+            assertEquals(token, resumed.sessionStartEpochMs)
+            assertEquals(end, resumed.monitorEndEpochMs)
+            assertTrue(resumed.isTemporaryMode)
+            assertTrue(shown())
+            assertEquals(0, FloatingPillController.occupiedTopPx.value)
+            android.util.Log.i("BusAcceptance", "Alarm restored service and live query after ${resumed.lastSuccessEpochMs - lost} ms, no timer reset, island off.")
+            app.repository.setForegroundEnabled(false)
+            withTimeout(8_000) { while (app.runningMonitorToken != null || shown()) delay(100) }
+            assertNull(app.repository.restore())
+            assertFalse(app.repository.mayResume(id, token))
+            assertFalse(app.repository.onAlarm(id))
+            assertNull(app.repository.begin(id, temporary = true))
+            app.repository.setForegroundEnabled(true)
+            assertFalse(app.repository.mayResume(id, token))
+            assertEquals(rule.copy(id = id), app.dao.get(id))
+            assertNull(app.repository.restore())
+            assertFalse(shown())
+        } finally {
+            app.repository.delete(id)
+            scenario.close()
+            app.prefs.setIslandEnabled(prefs.islandEnabled)
+            app.prefs.hideUntil(prefs.hiddenUntil)
+            app.repository.setForegroundEnabled(true)
+            app.dao.write(original ?: RuntimeSnapshotEntity())
+            app.updateWidgets()
         }
     }
 

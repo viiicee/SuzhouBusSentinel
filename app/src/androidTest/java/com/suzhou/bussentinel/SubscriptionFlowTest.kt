@@ -81,7 +81,9 @@ class SubscriptionFlowTest {
         ui.onNodeWithText("自定义").performScrollTo().performClick()
         // Sunday-only rules do not conflict with the example weekday rule used for manual QA.
         for (day in "一二三四五日") {
-            ui.onNodeWithContentDescription("星期$day").performScrollTo().performClick()
+            val toggle = ui.onNodeWithContentDescription("星期$day")
+            toggle.performScrollTo().performClick()
+            if (day == '日') toggle.assertIsSelected() else toggle.assertIsNotSelected()
         }
     }
 

@@ -24,12 +24,12 @@ import kotlinx.coroutines.flow.*
 
 private data class PanelState(
     val rule: SubscriptionEntity?, val row: RuntimeSnapshotEntity?, val next: ZonedDateTime?,
-    val active: Boolean, val preview: Boolean
+    val active: Boolean, val preview: Boolean, val foregroundEnabled: Boolean
 )
 
 private fun panel(
     calc: NextAlarmCalculator, rules: List<SubscriptionEntity>,
-    row: RuntimeSnapshotEntity?, snoozes: List<SnoozedDate>
+    row: RuntimeSnapshotEntity?, snoozes: List<SnoozedDate>, enabled: Boolean
 ): PanelState {
     val now = ZonedDateTime.now()
     val epoch = now.toInstant().toEpochMilli()
@@ -42,7 +42,7 @@ private fun panel(
         ?: nearest?.first ?: rules.firstOrNull()
     val relevant = row?.takeIf { it.subscriptionId == chosen?.id }
     return PanelState(chosen, relevant, chosen?.let { calc.next(it, now, dates[it.id]) },
-        active && relevant != null, preview && relevant != null)
+        active && relevant != null, preview && relevant != null, enabled)
 }
 
 class BusGlanceWidget : GlanceAppWidget() {
@@ -51,8 +51,9 @@ class BusGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val app = context.graph
         val dao = app.dao
-        val source = combine(dao.observeRules(), dao.observeRuntime(), dao.observeSnoozes()) { rules, row, days ->
-            panel(app.calculator, rules, row, days)
+        val enabled = app.prefs.data.map { it.foregroundEnabled }.distinctUntilChanged()
+        val source = combine(dao.observeRules(), dao.observeRuntime(), dao.observeSnoozes(), enabled) { rules, row, days, on ->
+            panel(app.calculator, rules, row, days, on)
         }
         val initial = source.first()
         provideContent {
@@ -140,14 +141,15 @@ private fun WidgetBody(view: PanelState) {
             }
             if (!small && !loading) Label("${clockText(row.lastSuccessEpochMs)} 更新", 11, muted)
         } else {
-            Label(if (view.next == null) "暂无自动盯车安排" else "下次盯车 · ${nextText(view.next)}",
+            Label(if (!view.foregroundEnabled) "前台服务已关闭" else if (view.next == null) "暂无自动盯车安排" else "下次盯车 · ${nextText(view.next)}",
                 if (small) 13 else 16, blue, true)
             Spacer(GlanceModifier.defaultWeight())
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Label(if (rule.isEnabled) "至 ${hhmm(rule.endTimeMinute)} · ${rule.dayLabel}" else "自动盯车已关闭",
+                Label(if (!view.foregroundEnabled) "自动盯车已暂停" else if (rule.isEnabled) "至 ${hhmm(rule.endTimeMinute)} · ${rule.dayLabel}" else "自动盯车已关闭",
                     12, muted, modifier = GlanceModifier.defaultWeight())
-                Label("立即临时盯车", 13, white, true, GlanceModifier.background(Color(0xFF2563EB))
-                    .cornerRadius(18.dp).clickable(actionRunCallback<StartFromWidget>(params))
+                Label(if (view.foregroundEnabled) "立即临时盯车" else "打开应用", 13, white, true, GlanceModifier.background(Color(0xFF2563EB))
+                    .cornerRadius(18.dp).clickable(if (view.foregroundEnabled) actionRunCallback<StartFromWidget>(params)
+                        else actionStartActivity<MainActivity>())
                     .padding(horizontal = 12.dp, vertical = if (small) 5.dp else 9.dp))
             }
         }

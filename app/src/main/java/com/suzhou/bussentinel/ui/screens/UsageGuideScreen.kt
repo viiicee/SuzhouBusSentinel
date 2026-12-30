@@ -176,6 +176,7 @@ private fun ReminderGuide(missed: Boolean, choose: (Boolean) -> Unit, permission
         Answer("怎样设置强提醒？", "编辑订阅，按分钟或站数设到站提醒。例如设为 8 分钟，达到条件时同一班只响一次。若步行要 5 分钟，打开「出门提醒」后还会在预计到站剩 5 分钟时提醒。两项同时触发只提醒一次。")
         Answer("只想在出门时振动，怎么设置？", "设好步行时间，打开「出门提醒」，把「到站提醒条件」选为「关闭」，再选「仅振动」。点「试一下」可发送测试通知，确认后点「保存」。步行时间设为 0 时不会发出门提醒。")
         Answer("到了出门时间却没有振动？", "选择「仅振动」或「响铃加振动」，点「系统通知设置」，检查该类别是否允许振动。也请检查手机的通知振动、静音和勿扰模式。出门时间按实时预报计算，数据中断时不会根据旧车况响铃。")
+        Answer("一键清理后怎样继续盯车？", "在首页打开「权限」，开启「前台服务」。小米手机还要在手机管家里锁定任务，允许后台自启动，并将省电策略设为「无限制」。仅开启「隐藏后台」只会隐藏任务卡片。若被系统强行停止，请重新打开应用。")
         Answer("为什么没有收到通知？", "检查通知和精确闹钟权限、通知音量和勿扰模式。小米手机还需允许自启动，按需开启后台弹出界面，并将后台耗电设为无限制。")
         Answer("车况显示「重试中」怎么办？", "先检查网络，再点刷新。若仍有车况，留意上次成功查询的时间。若长时间没有车辆信息，请核对方向和运营时段。")
         GuideLink("检查提醒权限", permissions)
@@ -183,7 +184,7 @@ private fun ReminderGuide(missed: Boolean, choose: (Boolean) -> Unit, permission
 }
 
 @Composable
-private fun Answer(question: String, answer: String) {
+internal fun Answer(question: String, answer: String) {
     val colors = MaterialTheme.colorScheme
     var open by rememberSaveable { mutableStateOf(false) }
     HorizontalDivider(color = colors.outlineVariant)
@@ -231,7 +232,7 @@ private fun DisplayGuide(vm: MainViewModel, prefs: UserPrefs) {
     }
     SurfaceCard {
         Heading("通知和桌面小组件")
-        Text("应用不会出现在最近任务里。点桌面图标或盯车通知可重新打开。下拉通知栏可以刷新或停止盯车。长按桌面空白处可添加「公交到站 · 盯车哨兵」小组件。",
+        Text("在首页「权限 → 后台运行」中，可单独设置前台服务和隐藏后台。长按「前台服务」可改实时通知标题。点桌面图标或通知可返回应用。长按桌面空白处可添加「公交到站 · 盯车哨兵」小组件。",
             style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
     }
 }

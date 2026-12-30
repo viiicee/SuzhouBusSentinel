@@ -92,7 +92,8 @@ class NotificationHelper(private val context: Context) {
         .setContentText("正在获取实时车况…").build()
 
     fun ongoing(
-        rule: SubscriptionEntity, row: RuntimeSnapshotEntity, islandEnabled: Boolean = true
+        rule: SubscriptionEntity, row: RuntimeSnapshotEntity, islandEnabled: Boolean = true,
+        title: String = "",
     ): Notification {
         val model = BusStateEvaluator.restore(row, rule.walkMinutes)
         val retry = row.consecutiveFailures > 0
@@ -107,7 +108,7 @@ class NotificationHelper(private val context: Context) {
                 "下班 ${model.secondLine}"
             ).joinToString("  |  ")
         }
-        return silent().setContentTitle("${rule.name} · ${rule.shortRoute}（${rule.stationName}）")
+        return silent().setContentTitle("${title.ifBlank { rule.name }} · ${rule.shortRoute}（${rule.stationName}）")
             .setWhen(row.lastSuccessEpochMs.takeIf { it > 0 } ?: row.sessionStartEpochMs)
             .setShowWhen(true).setContentText(line)
             .setStyle(NotificationCompat.BigTextStyle().bigText(line))
@@ -125,9 +126,10 @@ class NotificationHelper(private val context: Context) {
                 NotificationManager.IMPORTANCE_NONE
 
     fun update(
-        rule: SubscriptionEntity, row: RuntimeSnapshotEntity, islandEnabled: Boolean, useIsland: Boolean
+        rule: SubscriptionEntity, row: RuntimeSnapshotEntity, islandEnabled: Boolean, useIsland: Boolean,
+        title: String = "",
     ): Boolean {
-        val notification = ongoing(rule, row, islandEnabled)
+        val notification = ongoing(rule, row, islandEnabled, title)
         if (islandEnabled && useIsland) {
             try {
                 XiaomiIsland.attach(context, notification, rule, row)
@@ -135,7 +137,7 @@ class NotificationHelper(private val context: Context) {
             } catch (_: RuntimeException) {
                 // A vendor service may reject an otherwise valid extension.
             }
-            post(FOREGROUND_ID, ongoing(rule, row, islandEnabled))
+            post(FOREGROUND_ID, ongoing(rule, row, islandEnabled, title))
         } else post(FOREGROUND_ID, notification)
         return false
     }
@@ -179,6 +181,12 @@ class NotificationHelper(private val context: Context) {
         return sent
     }
 
+    fun resumeBlocked() {
+        post(BLOCKED_ID, base(ONGOING).setContentTitle("本次盯车已中断")
+            .setContentText("点此重新打开应用，在原时段内继续盯车。")
+            .setAutoCancel(true).build())
+    }
+
     fun blocked(id: Long) {
         val action = command(BusMonitorService.TEMPORARY, id, 0)
         post(BLOCKED_ID, base(ONGOING).setContentTitle("系统限制了自动启动")
@@ -197,6 +205,7 @@ class NotificationHelper(private val context: Context) {
     fun cancelAlert() {
         cancelThreshold()
         cancelDeparture()
+        clearBlocked()
     }
     fun clearBlocked() = manager.cancel(BLOCKED_ID)
 

@@ -137,7 +137,7 @@ fun SubscriptionEditorScreen(vm: MainViewModel, islandEnabled: Boolean) {
                     }
                     TextButton(vm::changeTarget) { Text("更换") }
                 }
-                SwitchLine("启用自动盯车", draft.isEnabled, { vm.updateDraft(draft.copy(isEnabled = it)) })
+                SwitchLine("启用自动盯车", draft.isEnabled, { vm.updateDraft(vm.draft.copy(isEnabled = it)) })
             }
             SurfaceCard {
                 Heading("自动监控时间窗", Icons.Default.DateRange)
@@ -164,7 +164,7 @@ fun SubscriptionEditorScreen(vm: MainViewModel, islandEnabled: Boolean) {
                 Choices(listOf("工作日", "每天", "自定义"),
                     if (custom) 2 else if (draft.repeatDaysBitmask == 31) 0 else 1) {
                     custom = it == 2
-                    if (it != 2) vm.updateDraft(draft.copy(repeatDaysBitmask = if (it == 0) 31 else 127))
+                    if (it != 2) vm.updateDraft(vm.draft.copy(repeatDaysBitmask = if (it == 0) 31 else 127))
                 }
                 Row(Modifier.fillMaxWidth()) {
                     "一二三四五六日".forEachIndexed { i, label ->
@@ -173,7 +173,7 @@ fun SubscriptionEditorScreen(vm: MainViewModel, islandEnabled: Boolean) {
                         Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(CircleShape)
                             .selectable(selected = selected, role = Role.Checkbox) {
                                 custom = true
-                                vm.updateDraft(draft.copy(repeatDaysBitmask = draft.repeatDaysBitmask xor bit))
+                                vm.updateDraft(vm.draft.copy(repeatDaysBitmask = vm.draft.repeatDaysBitmask xor bit))
                             }.semantics { contentDescription = "星期$label" }, Alignment.Center) {
                             Box(Modifier.size(34.dp).background(if (selected) colors.primary else colors.surfaceVariant,
                                 CircleShape), Alignment.Center) {
@@ -184,18 +184,18 @@ fun SubscriptionEditorScreen(vm: MainViewModel, islandEnabled: Boolean) {
                     }
                 }
                 SwitchLine("跳过中国法定节假日", draft.skipCnHolidays,
-                    { vm.updateDraft(draft.copy(skipCnHolidays = it)) }, "选满周一至周五时，调休补班也会提醒")
+                    { vm.updateDraft(vm.draft.copy(skipCnHolidays = it)) }, "选满周一至周五时，调休补班也会提醒")
             }
             SurfaceCard {
                 Heading("出门倒计时与强提醒", Icons.Default.Notifications)
                 Stepper("步行到站耗时", draft.walkMinutes, 0..30, "分") {
-                    vm.updateDraft(draft.copy(walkMinutes = it))
+                    vm.updateDraft(vm.draft.copy(walkMinutes = it))
                 }
                 if (draft.walkMinutes == 0) {
                     Hint("步行时间为 0，出门倒计时和出门提醒已暂停。")
                 } else {
                     SwitchLine("出门提醒", draft.departureReminder,
-                        { vm.updateDraft(draft.copy(departureReminder = it)) },
+                        { vm.updateDraft(vm.draft.copy(departureReminder = it)) },
                         "预计还有 ${draft.walkMinutes} 分钟到站时提醒你出门。")
                 }
                 HorizontalDivider(Modifier.padding(vertical = 10.dp))
@@ -203,7 +203,7 @@ fun SubscriptionEditorScreen(vm: MainViewModel, islandEnabled: Boolean) {
                 val values = listOf("BY_MINUTES", "BY_STATIONS", "OFF")
                 Spacer(Modifier.height(8.dp))
                 Choices(listOf("按分钟", "按站数", "关闭"), values.indexOf(draft.alertType)) {
-                    vm.updateDraft(draft.copy(alertType = values[it],
+                    vm.updateDraft(vm.draft.copy(alertType = values[it],
                         alertThreshold = if (it == 1) stopLimit else minuteLimit))
                 }
                 if (draft.alertType != "OFF") {
@@ -211,7 +211,7 @@ fun SubscriptionEditorScreen(vm: MainViewModel, islandEnabled: Boolean) {
                     val unit = if (minute) "分" else "站"
                     Stepper("提醒阈值", draft.alertThreshold, if (minute) 1..30 else 1..10, unit) {
                         if (minute) minuteLimit = it else stopLimit = it
-                        vm.updateDraft(draft.copy(alertThreshold = it))
+                        vm.updateDraft(vm.draft.copy(alertThreshold = it))
                     }
                     val left = draft.alertThreshold - draft.walkMinutes
                     val effect = when {
@@ -226,13 +226,13 @@ fun SubscriptionEditorScreen(vm: MainViewModel, islandEnabled: Boolean) {
                     Modifier.padding(top = 8.dp))
                 if (draft.departureEnabled || draft.alertType != "OFF") {
                     HorizontalDivider(Modifier.padding(vertical = 14.dp))
-                    ReminderControls(draft) { vm.updateDraft(draft.copy(reminderMode = it)) }
+                    ReminderControls(draft) { vm.updateDraft(vm.draft.copy(reminderMode = it)) }
                 }
             }
             SurfaceCard {
                 Heading("触达方式")
                 SwitchLine("此订阅自动显示灵动岛", draft.enableFloatingPill,
-                    { vm.updateDraft(draft.copy(enableFloatingPill = it)) },
+                    { vm.updateDraft(vm.draft.copy(enableFloatingPill = it)) },
                     if (islandEnabled) null else "灵动岛总开关已关闭。重新开启后，此设置才会生效。")
                 HorizontalDivider(color = colors.outlineVariant)
                 Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 6.dp)) {
