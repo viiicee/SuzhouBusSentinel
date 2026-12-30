@@ -81,6 +81,15 @@ class TaskResumeTest {
             device.pressRecentApps()
             SystemClock.sleep(850)
             instrumentation.runOnMainSync { assertEquals(1f, activity.window.attributes.alpha, 0f) }
+            // Android 17 can keep the activity RESUMED with input routed to the launcher.
+            val livePreview = ui.runOnUiThread {
+                Build.VERSION.SDK_INT >= 37 && !activity.isInMultiWindowMode &&
+                    activity.lifecycle.currentState == Lifecycle.State.RESUMED && !activity.hasWindowFocus()
+            }
+            if (livePreview) {
+                ui.onNodeWithTag("overview-privacy").assertExists()
+                Log.i("BusAcceptance", "Live launcher preview covered while activity remained resumed.")
+            }
         }
         device.pressHome()
         // Package visibility can make UiDevice.launcherPackageName unavailable on API 30+.
@@ -131,7 +140,9 @@ class TaskResumeTest {
         ui.onNode(hasSetTextAction()).performTextReplacement("下班买菜")
         ui.onNodeWithText("开始时间").performScrollTo().performClick()
         ui.onNodeWithContentDescription("小时").assertIsDisplayed()
+        ui.onNodeWithTag("overview-privacy").assertDoesNotExist()
         reopen(original, viaOverview = true)
+        ui.onNodeWithContentDescription("小时").assertIsDisplayed()
         ui.onNodeWithText("取消").performClick()
         ui.onNode(hasSetTextAction()).assertTextContains("下班买菜")
         ui.onNodeWithText("按开始时间命名").assertIsOff()

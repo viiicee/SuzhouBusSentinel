@@ -1,0 +1,105 @@
+Performing Streamed Install
+Success
+Matched APK on emulator-5584 dist/SuzhouBusSentinel-1.6.1-release.apk 45102e03c4e6431f2633b143783049c906fbd062d7ada71f08de357a7de06a7f
+
+    versionCode=8 minSdk=29 targetSdk=35
+    versionName=1.6.1
+    lastUpdateTime=2026-12-29 23:40:45
+      firstInstallTime=2026-12-29 22:09:48
+
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.suzhou.bussentinel/.ui.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.suzhou.bussentinel/.ui.MainActivity
+TotalTime: 1321
+WaitTime: 1333
+Complete
+
+API 35 installed 1.6.1 release 45102e03c4e6431f2633b143783049c906fbd062d7ada71f08de357a7de06a7f
+first task 8 activity afde675 excludeFromRecents=1 foreground=1 opaque=1
+first screen range 23 255 std 32.3
+guide screen range 23 255 std 54.3
+Tapped launcher icon
+guide-return task 8 activity afde675 excludeFromRecents=1 foreground=1 opaque=1
+guide-return screen range 23 255 std 54.3
+Tapped launcher icon
+reopen-1 task 8 activity afde675 excludeFromRecents=1 foreground=1 opaque=1
+reopen-1 screen range 23 255 std 32.3
+reopen-2 task 8 activity afde675 excludeFromRecents=1 foreground=1 opaque=1
+reopen-2 screen range 23 255 std 32.3
+Tapped launcher icon
+reopen-3 task 8 activity afde675 excludeFromRecents=1 foreground=1 opaque=1
+reopen-3 screen range 23 255 std 32.3
+reopen-4 task 8 activity afde675 excludeFromRecents=1 foreground=1 opaque=1
+reopen-4 screen range 23 255 std 32.3
+Tapped launcher icon
+reopen-5 task 8 activity afde675 excludeFromRecents=1 foreground=1 opaque=1
+reopen-5 screen range 23 255 std 32.3
+Six warm launches verified, including a guide page retained and clickable UI.
+cold task 9 activity 216b04e excludeFromRecents=1 foreground=1 opaque=1
+cold screen range 23 255 std 32.3
+Cold launch after process stop verified.
+
+API 35 installed 1.6.1 release 45102e03c4e6431f2633b143783049c906fbd062d7ada71f08de357a7de06a7f
+active screen range 23 255 std 104.5
+Before saving ['* ServiceRecord{a809a90 u0 com.suzhou.bussentinel/.service.BusMonitorService c:com.suzhou.bussentinel}', 'isForeground=true foregroundId=71 types=0x00000001 foregroundNoti=Notification(channel=channel_monitor_ongoing shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0xff2563eb category=service groupKey=silent actions=3 vis=PUBLIC)', 'startRequested=true delayedStop=false stopIfKilled=false callStart=true lastStartId=1'] ['topResumedActivity=ActivityRecord{216b04e u0 com.suzhou.bussentinel/.ui.MainActivity t9}']
+Card ['下班89 · 89路（星海广场首末站）']
+notice-return screen range 23 255 std 104.5
+From notification ['* ServiceRecord{a809a90 u0 com.suzhou.bussentinel/.service.BusMonitorService c:com.suzhou.bussentinel}', 'isForeground=true foregroundId=71 types=0x00000001 foregroundNoti=Notification(channel=channel_monitor_ongoing shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0xff2563eb category=service groupKey=silent actions=3 vis=PUBLIC)', 'startRequested=true delayedStop=false stopIfKilled=false callStart=true lastStartId=1'] ['topResumedActivity=ActivityRecord{216b04e u0 com.suzhou.bussentinel/.ui.MainActivity t9}']
+After saving ['* ServiceRecord{a809a90 u0 com.suzhou.bussentinel/.service.BusMonitorService c:com.suzhou.bussentinel}', 'isForeground=true foregroundId=71 types=0x00000001 foregroundNoti=Notification(channel=channel_monitor_ongoing shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0xff2563eb category=service groupKey=silent actions=3 vis=PUBLIC)', 'startRequested=true delayedStop=false stopIfKilled=false callStart=true lastStartId=1'] ['topResumedActivity=ActivityRecord{216b04e u0 com.suzhou.bussentinel/.ui.MainActivity t9}']
+Card ['下班 · 89路（星海广场首末站）']
+notice-updated screen range 23 255 std 104.5
+
+Performing Streamed Install
+Success
+Matched APK on emulator-5586 dist/SuzhouBusSentinel-1.6.1-release.apk 45102e03c4e6431f2633b143783049c906fbd062d7ada71f08de357a7de06a7f
+
+    versionCode=8 minSdk=29 targetSdk=35
+    versionName=1.6.1
+    lastUpdateTime=2026-12-29 23:29:08
+      firstInstallTime=2026-12-29 23:24:56
+
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.suzhou.bussentinel/.ui.MainActivity }
+Status: ok
+LaunchState: WARM
+Activity: com.suzhou.bussentinel/.ui.MainActivity
+TotalTime: 482
+WaitTime: 485
+Complete
+
+API 37 installed 1.6.1 release 45102e03c4e6431f2633b143783049c906fbd062d7ada71f08de357a7de06a7f
+first task 8 activity 170700828 excludeFromRecents=1 foreground=1 opaque=1
+first screen range 23 255 std 32.1
+guide screen range 23 255 std 54.1
+guide-return task 8 activity 170700828 excludeFromRecents=1 foreground=1 opaque=1
+guide-return screen range 23 255 std 54.1
+reopen-1 task 8 activity 170700828 excludeFromRecents=1 foreground=1 opaque=1
+reopen-1 screen range 23 255 std 32.1
+reopen-2 task 8 activity 170700828 excludeFromRecents=1 foreground=1 opaque=1
+reopen-2 screen range 23 255 std 32.1
+reopen-3 task 8 activity 170700828 excludeFromRecents=1 foreground=1 opaque=1
+reopen-3 screen range 23 255 std 32.1
+reopen-4 task 8 activity 170700828 excludeFromRecents=1 foreground=1 opaque=1
+reopen-4 screen range 23 255 std 32.1
+reopen-5 task 8 activity 170700828 excludeFromRecents=1 foreground=1 opaque=1
+reopen-5 screen range 23 255 std 32.1
+Six warm launches verified, including a guide page retained and clickable UI.
+cold task 9 activity 107457985 excludeFromRecents=1 foreground=1 opaque=1
+cold screen range 23 255 std 32.1
+Cold launch after process stop verified.
+
+API 35 AndroidJUnitRunner
+Time: 362.322
+
+OK (37 tests)
+
+
+INSTRUMENTATION_CODE: -1
+
+API 37 AndroidJUnitRunner
+Time: 376.309
+
+OK (37 tests)
+
+
+INSTRUMENTATION_CODE: -1

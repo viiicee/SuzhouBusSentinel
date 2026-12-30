@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -42,6 +43,7 @@ import com.suzhou.bussentinel.ui.screens.*
 import com.suzhou.bussentinel.ui.theme.SentinelTheme
 import com.suzhou.bussentinel.ui.theme.TransitBlue
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.receiveAsFlow
 
 class MainActivity : ComponentActivity() {
@@ -73,8 +75,17 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun inLiveOverview(): Boolean {
-        if (!lostTop || LocalWindowInfo.current.isWindowFocused || isInMultiWindowMode) return false
+    private fun inLiveOverview(dialogs: List<WindowInfo>): Boolean {
+        val window = LocalWindowInfo.current
+        fun appFocused() = window.isWindowFocused || dialogs.any { it.isWindowFocused }
+        // On Android 17 Quickstep can take input while both activities remain top-resumed.
+        // Ignore initial launch and transfers to our own dialog or time picker.
+        if (Build.VERSION.SDK_INT >= 37) {
+            LaunchedEffect(window, dialogs) {
+                snapshotFlow { appFocused() }.dropWhile { !it }.collect { lostTop = !it }
+            }
+        }
+        if (!lostTop || appFocused() || isInMultiWindowMode) return false
         val state by lifecycle.currentStateAsState()
         val rear by RearDisplays.visible.collectAsState()
         return state == Lifecycle.State.RESUMED && rear == null
@@ -104,8 +115,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             SentinelTheme {
-                val preview = inLiveOverview()
-                CompositionLocalProvider(LocalLiveOverview provides preview) {
+                val dialogs = remember { mutableStateListOf<WindowInfo>() }
+                val preview = inLiveOverview(dialogs)
+                CompositionLocalProvider(
+                    LocalDialogWindows provides dialogs,
+                    LocalLiveOverview provides preview,
+                ) {
                     Box(Modifier.fillMaxSize()) {
                         Root()
                         if (preview) OverviewPrivacy()

@@ -9,10 +9,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
@@ -27,9 +32,20 @@ import com.suzhou.bussentinel.R
 // Skip drawing their content in Overview while retaining the dialog and its draft.
 internal val LocalLiveOverview = compositionLocalOf { false }
 
-@Composable
-internal fun Modifier.privateInOverview(): Modifier =
-    if (LocalLiveOverview.current) drawWithContent { } else this
+internal val LocalDialogWindows = staticCompositionLocalOf<MutableList<WindowInfo>?> { null }
+
+// Read LocalWindowInfo when the modifier is applied inside the dialog window,
+// not when it is constructed by the parent screen.
+internal fun Modifier.privateInOverview(): Modifier = composed {
+    val window = LocalWindowInfo.current
+    val dialogs = LocalDialogWindows.current
+    DisposableEffect(window, dialogs) {
+        dialogs?.add(window)
+        onDispose { dialogs?.remove(window) }
+    }
+    if (LocalLiveOverview.current && !window.isWindowFocused) Modifier.drawWithContent { }
+    else Modifier
+}
 
 @Composable
 internal fun Header(title: String, back: () -> Unit, trailing: @Composable RowScope.() -> Unit = {}) {

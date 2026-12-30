@@ -1,0 +1,27 @@
+SuzhouBusSentinel 1.6.1, com.suzhou.bussentinel
+versionCode 8, minSdk 29, targetSdk 35
+
+BUILD SUCCESSFUL in 2m 59s
+138 actionable tasks: 138 executed
+testDebugUnitTest passed 75 tests
+testReleaseUnitTest passed 75 tests
+
+SuzhouBusSentinel-1.6.1-debug.apk
+30,952,378 bytes
+APK SHA-256  05da9fe592d7fc762d1e89382c858c49bd8bbd06ed28bde9f8edcacb3d0ad810
+Certificate SHA-256  86b71e807ff2b5918fd5b6ab9482b40b41aba9e40983e4572d5adb0e097b35b0
+APK Signature Scheme v2  PASS
+zipalign -c -P 16 4  PASS
+ELF PT_LOAD alignment  PASS (16 KiB, 8 libraries)
+Android Lint  No issues found.
+
+SuzhouBusSentinel-1.6.1-release.apk
+4,207,313 bytes
+APK SHA-256  45102e03c4e6431f2633b143783049c906fbd062d7ada71f08de357a7de06a7f
+Certificate SHA-256  7443be86c81d6200bff30960f74a905ef0eb24663bdec34e322ac810698ea696
+APK Signature Scheme v2  PASS
+zipalign -c -P 16 4  PASS
+ELF PT_LOAD alignment  PASS (16 KiB, 8 libraries)
+Android Lint  No issues found.
+
+Original PRD SHA-256  ef5944c8e37557babd38c7d915c53a7ed1c1a430badf58768b586a46244ab8b2

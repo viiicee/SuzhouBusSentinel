@@ -55,6 +55,48 @@ class BusDeviceTest {
         } finally { db.close() }
     }
 
+    // A service can publish updated predictions while the editor opens, saves and closes.
+    // Verify active collectors and new ones on a file database using production Room defaults.
+    @Test fun ruleAndPredictionFlowsCatchUpAcrossRapidResubscriptions() = runBlocking<Unit> {
+        check(Build.HARDWARE in setOf("ranchu", "goldfish"))
+        val name = "flow-${System.nanoTime()}.db"
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, name).build()
+        try {
+            val dao = db.dao()
+            val initial = SubscriptionEntity(name = "上班", nameFollowsTime = true)
+            val id = dao.upsert(initial)
+            val row = RuntimeSnapshotEntity(subscriptionId = id, isMonitoring = true, sessionStartEpochMs = 1L)
+            dao.write(row)
+            val observed = combine(dao.observeRules(), dao.observeRuntime()) { rules, state ->
+                rules.single() to requireNotNull(state)
+            }
+            var latest = initial.copy(id = id) to row
+            repeat(32) { n ->
+                val before = latest
+                val next = before.first.copy(name = "下班$n", nameFollowsTime = false) to
+                    before.second.copy(lastSuccessEpochMs = n.toLong() + 1L)
+                withTimeout(8_000) {
+                    val firstEmission = CompletableDeferred<Unit>()
+                    val active = async {
+                        observed.onEach { firstEmission.complete(Unit) }.first { it == next }
+                    }
+                    firstEmission.await()
+                    val returning = async(Dispatchers.Default) { observed.first { it == next } }
+                    val edit = launch(Dispatchers.IO) { dao.upsert(next.first) }
+                    dao.write(next.second)
+                    edit.join()
+                    assertEquals(next, active.await())
+                    assertEquals(next, returning.await())
+                }
+                latest = next
+            }
+            android.util.Log.i("BusAcceptance", "32 concurrent rule and runtime updates reached both collectors.")
+        } finally {
+            db.close()
+            context.deleteDatabase(name)
+        }
+    }
+
     @Test fun separateNotificationChannels() {
         val silent = notifications.getNotificationChannel(NotificationHelper.ONGOING)
         val alert = notifications.getNotificationChannel(NotificationHelper.ALERT)
