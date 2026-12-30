@@ -36,7 +36,13 @@ internal fun Modifier.submitOnEnter(submit: () -> Unit) = onPreviewKeyEvent { ev
 
 @Composable
 internal fun StationSearchBar(
-    text: String, searching: Boolean, change: (String) -> Unit, onSearch: () -> Unit, autofocus: Boolean = false,
+    text: String,
+    searching: Boolean,
+    change: (String) -> Unit,
+    onSearch: () -> Unit,
+    autofocus: Boolean = false,
+    label: String = "上车站名",
+    placeholder: String = "如星海广场",
 ) {
     val input = remember { FocusRequester() }
     LaunchedEffect(Unit) {
@@ -47,9 +53,9 @@ internal fun StationSearchBar(
         OutlinedTextField(text, change,
             modifier = Modifier.weight(1f).focusRequester(input).submitOnEnter { if (!searching) onSearch() },
             singleLine = true,
-            label = { Text("上车站名") },
+            label = { Text(label) },
             leadingIcon = { Icon(Icons.Default.Search, null) },
-            placeholder = { Text("如星海广场") },
+            placeholder = { Text(placeholder) },
             trailingIcon = if (text.isNotEmpty()) { {
                 IconButton({ change(""); input.requestFocus() }) {
                     Icon(Icons.Default.Close, "清空站名")
@@ -77,10 +83,108 @@ fun StationRoutePickerScreen(vm: MainViewModel) {
     }
     Column(Modifier.fillMaxSize()) {
         Header("选择站点与线路", vm::back)
-        StationSearchBar(state.text, state.searching, vm::changeQuery, ::search, autofocus = true)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FilterChip(
+                selected = !state.byRoute,
+                onClick = { focus.clearFocus(); vm.setPickerByRoute(false) },
+                label = { Text("搜站名") },
+            )
+            FilterChip(
+                selected = state.byRoute,
+                onClick = { focus.clearFocus(); vm.setPickerByRoute(true) },
+                label = { Text("搜线路号") },
+            )
+        }
+        StationSearchBar(
+            text = state.text,
+            searching = state.searching,
+            change = vm::changeQuery,
+            onSearch = ::search,
+            autofocus = true,
+            label = if (state.byRoute) "公交线路号" else "上车站名",
+            placeholder = if (state.byRoute) "如 89、快线2" else "如星海广场",
+        )
         LazyColumn(Modifier.weight(1f), scroll, contentPadding = PaddingValues(18.dp, 8.dp, 18.dp, 20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            when {
+            if (state.byRoute) {
+                when {
+                    state.searching -> item { Busy("正在搜索线路…") }
+                    !state.searched -> item {
+                        SurfaceCard {
+                            Heading("按线路号选上车站", Icons.Default.Search)
+                            Hint("输入线路号，先选行驶方向，再点沿线任意站点设为上车站。")
+                            Spacer(Modifier.height(12.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("89", "快线2", "1").forEach { code ->
+                                    SuggestionChip({ vm.changeQuery(code); search() }, { Text("${code}路") })
+                                }
+                            }
+                        }
+                    }
+                    state.routeMatches.isEmpty() && state.message == null -> item {
+                        Text("没找到「${state.text}」", style = MaterialTheme.typography.titleMedium)
+                        Hint("试试输入数字线路号（如 89）或前缀（如 快线2）。")
+                    }
+                    state.pickedSummary == null -> {
+                        item {
+                            Heading("1  选择线路方向")
+                            Hint("共 ${state.routeMatches.size} 条匹配方向")
+                        }
+                        items(state.routeMatches, key = { "pick_route_${it.segmentId}" }) { summary ->
+                            SurfaceCard(onClick = { focus.clearFocus(); vm.choosePickerRoute(summary) }) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    BusBadge(summary.label, Modifier.widthIn(max = 120.dp))
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text("往 ${summary.endStation}", style = MaterialTheme.typography.titleSmall)
+                                        if (summary.startStation.isNotBlank()) Hint("始发 ${summary.startStation}")
+                                    }
+                                    Icon(Icons.Default.Place, null, tint = colors.outline)
+                                }
+                            }
+                        }
+                    }
+                    else -> {
+                        val picked = state.pickedSummary
+                        item {
+                            SurfaceCard(selected = true, onClick = { vm.showPickerRoutes() }) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    BusBadge(picked.label, Modifier.widthIn(max = 120.dp))
+                                    Spacer(Modifier.width(10.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text("往 ${picked.endStation}", style = MaterialTheme.typography.titleSmall)
+                                        if (picked.startStation.isNotBlank()) Hint("始发 ${picked.startStation}")
+                                    }
+                                    Text("重选", color = colors.primary, style = MaterialTheme.typography.labelLarge)
+                                }
+                            }
+                        }
+                        item { Heading("2  选择上车站点（共 ${state.routeStops.size} 站）") }
+                        if (state.loadingRoutes) item { Busy("正在加载沿线站点…") }
+                        items(state.routeStops, key = { "pick_stop_${it.stationId}_${it.stationSort}" }) { stop ->
+                            val checked = state.station?.stationId == stop.stationId
+                            SurfaceCard(selected = checked, onClick = { vm.selectPickerRouteStop(stop) }) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = stop.stationSort?.toString() ?: "•",
+                                        color = colors.primary,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        modifier = Modifier.widthIn(min = 28.dp),
+                                    )
+                                    Column(Modifier.weight(1f)) {
+                                        Text(stop.stationName, fontWeight = FontWeight.Bold)
+                                        if (stop.roadHint.isNotBlank()) Hint(stop.roadHint)
+                                    }
+                                    RadioButton(checked, null)
+                                }
+                            }
+                        }
+                    }
+                }
+            } else when {
                 state.searching -> item { Busy("正在搜索站点…") }
                 !state.searched -> item {
                     SurfaceCard {
@@ -126,7 +230,7 @@ fun StationRoutePickerScreen(vm: MainViewModel) {
                 }
             }
             val selectedStation = state.station
-            if (selectedStation != null) {
+            if (!state.byRoute && selectedStation != null) {
                 item {
                     Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {

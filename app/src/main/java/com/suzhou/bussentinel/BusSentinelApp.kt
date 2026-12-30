@@ -60,7 +60,7 @@ class AppContainer(private val app: Application) {
     val scheduler by lazy { MonitorScheduler(app, calculator) }
     val notifications = NotificationHelper(app)
     val directory by lazy { RouteDirectoryCache { api } }
-    val alighting by lazy { AlightingMonitor(app, scope) { api } }
+    val alighting by lazy { AlightingMonitor(app, scope, { api }, { notifications }) }
     val repository by lazy { MonitorRepository(this) }
 
     // A Room snapshot can outlive the process. This owner cannot.

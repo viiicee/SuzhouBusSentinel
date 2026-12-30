@@ -9,12 +9,14 @@ import com.suzhou.bussentinel.data.local.*
 import com.suzhou.bussentinel.domain.logic.AlightingSession
 import com.suzhou.bussentinel.domain.logic.BackupRouteRef
 import com.suzhou.bussentinel.domain.logic.BusStateEvaluator
+import com.suzhou.bussentinel.domain.logic.RouteSearchMatcher
 import com.suzhou.bussentinel.domain.logic.SubscriptionBackupCodec
 import com.suzhou.bussentinel.domain.logic.SubscriptionRules
 import com.suzhou.bussentinel.domain.logic.withAutomaticName
 import com.suzhou.bussentinel.domain.model.nextText
 import com.suzhou.bussentinel.graph
 import com.suzhou.bussentinel.service.BusMonitorService
+import com.suzhou.bussentinel.ui.map.BackupRouteArrival
 import com.suzhou.bussentinel.ui.map.RouteMapController
 import java.time.ZonedDateTime
 import kotlinx.coroutines.*
@@ -32,10 +34,14 @@ data class HomeData(
 
 data class PickerState(
     val text: String = "",
+    val byRoute: Boolean = false,
     val searched: Boolean = false,
     val searching: Boolean = false,
     val stations: List<StationDto> = emptyList(),
     val station: StationDto? = null,
+    val routeMatches: List<RouteSummaryDto> = emptyList(),
+    val pickedSummary: RouteSummaryDto? = null,
+    val routeStops: List<RouteStatStationDto> = emptyList(),
     val loadingRoutes: Boolean = false,
     val routes: List<RouteDto> = emptyList(),
     val route: RouteDto? = null,
@@ -52,6 +58,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         backupRoutesProvider = { preferences.value.backupRoutes },
     )
     val alightingSession = graph.alighting.session
+    private val activeBackupsFlow = MutableStateFlow<List<BackupRouteArrival>>(emptyList())
+    val activeBackupArrivals: StateFlow<List<BackupRouteArrival>> = activeBackupsFlow.asStateFlow()
+
+    suspend fun refreshActiveBackupArrivals(rule: SubscriptionEntity, backups: List<BackupRouteRef>) {
+        if (backups.isEmpty() || rule.stationId.isBlank()) {
+            activeBackupsFlow.value = emptyList()
+            return
+        }
+        try {
+            val routes = withContext(Dispatchers.IO) {
+                graph.api.routes(rule.stationId, rule.stationLng, rule.stationLat)
+            }
+            activeBackupsFlow.value = backups.mapNotNull { ref ->
+                BusJson.match(routes, ref.segmentId, ref.routeId)?.let { matched ->
+                    BackupRouteArrival(ref, BusStateEvaluator.evaluate(matched, rule.walkMinutes))
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Keep previous backup arrivals on transient network error.
+        }
+    }
     private val ticks = MutableStateFlow(0L)
     val home: StateFlow<HomeData?> = combine(graph.dao.observeRules(), graph.dao.observeRuntime(),
         graph.dao.observeSnoozes(), ticks) { rules, row, days, _ ->
@@ -357,25 +386,87 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         search()
     }
 
+    fun setPickerByRoute(byRoute: Boolean) {
+        if (picker.byRoute == byRoute) return
+        queryJob?.cancel()
+        picker = PickerState(byRoute = byRoute)
+    }
+
     fun changeQuery(text: String) {
         if (text != picker.text) {
             queryJob?.cancel()
-            picker = PickerState(text = text)
+            picker = PickerState(text = text, byRoute = picker.byRoute)
         }
     }
 
     fun search() {
         val query = picker.text.trim()
         if (query.isEmpty() || picker.searching) return
+        val byRoute = picker.byRoute
         queryJob?.cancel()
-        picker = PickerState(text = query, searched = true, searching = true)
+        picker = PickerState(text = query, byRoute = byRoute, searched = true, searching = true)
         queryJob = viewModelScope.launch {
             try {
-                val results = withContext(Dispatchers.IO) { graph.api.search(query) }
-                picker = picker.copy(stations = results, searching = false)
+                if (byRoute) {
+                    val all = withContext(Dispatchers.IO) { graph.directory.allRoutes() }
+                    picker = picker.copy(routeMatches = RouteSearchMatcher.filter(all, query), searching = false)
+                } else {
+                    val results = withContext(Dispatchers.IO) { graph.api.search(query) }
+                    picker = picker.copy(stations = results, searching = false)
+                }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { picker = picker.copy(searching = false, message = busErrorText(e)) }
         }
+    }
+
+    fun choosePickerRoute(summary: RouteSummaryDto) {
+        queryJob?.cancel()
+        picker = picker.copy(
+            pickedSummary = summary,
+            routeStops = emptyList(),
+            station = null,
+            route = null,
+            loadingRoutes = true,
+            message = null,
+        )
+        queryJob = viewModelScope.launch {
+            try {
+                val stats = withContext(Dispatchers.IO) { graph.directory.routeStat(summary.routeId) }
+                val matched = BusJson.matchRouteStat(stats, summary.segmentId)
+                val stops = matched?.stations.orEmpty()
+                    .filter { it.stationId.isNotBlank() && it.stationName.isNotBlank() }
+                    .sortedBy { it.stationSort ?: Int.MAX_VALUE }
+                picker = picker.copy(loadingRoutes = false, routeStops = stops)
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { picker = picker.copy(loadingRoutes = false, message = busErrorText(e)) }
+        }
+    }
+
+    fun showPickerRoutes() {
+        queryJob?.cancel()
+        picker = picker.copy(pickedSummary = null, routeStops = emptyList(), station = null, route = null, loadingRoutes = false, message = null)
+    }
+
+    fun selectPickerRouteStop(stop: RouteStatStationDto) {
+        val summary = picker.pickedSummary ?: return
+        val stationDto = StationDto(
+            stationId = stop.stationId,
+            stationName = stop.stationName,
+            latitude = stop.latitude,
+            longitude = stop.longitude,
+            stationRoad = stop.stationRoad,
+            stationDirect = stop.stationDirect,
+        )
+        val routeDto = RouteDto(
+            routeId = summary.routeId,
+            routeName = summary.routeName,
+            segmentId = summary.segmentId,
+            startStation = summary.startStation,
+            endStation = summary.endStation,
+            startTime = summary.startTime,
+            endTime = summary.endTime,
+        )
+        picker = picker.copy(station = stationDto, route = routeDto)
     }
 
     fun showStations() {

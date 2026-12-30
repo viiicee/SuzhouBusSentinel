@@ -35,6 +35,7 @@ import com.suzhou.bussentinel.overlay.FloatingPillController
 import com.suzhou.bussentinel.overlay.IslandMode
 import com.suzhou.bussentinel.service.BusMonitorService
 import com.suzhou.bussentinel.ui.*
+import com.suzhou.bussentinel.ui.map.BackupRouteArrival
 import com.suzhou.bussentinel.ui.theme.*
 import kotlinx.coroutines.delay
 
@@ -91,10 +92,22 @@ fun HomeScreen(
     val context = LocalContext.current
     val home = vm.home.collectAsStateWithLifecycle().value
     val alighting by vm.alightingSession.collectAsStateWithLifecycle()
+    val backupArrivals by vm.activeBackupArrivals.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
     val missed = permissions.values.count { !it }
     val row = home?.snapshot
     val running = home?.rules?.firstOrNull { it.id == row?.subscriptionId }
+    val runningBackups = running?.let { prefs.backupRoutes[it.id].orEmpty() }.orEmpty()
+    LaunchedEffect(running?.id, runningBackups) {
+        if (running == null || runningBackups.isEmpty()) {
+            vm.refreshActiveBackupArrivals(SubscriptionEntity(), emptyList())
+        } else {
+            while (true) {
+                vm.refreshActiveBackupArrivals(running, runningBackups)
+                delay(15_000L)
+            }
+        }
+    }
     var replace by remember { mutableStateOf<SubscriptionEntity?>(null) }
     var startPaused by remember { mutableStateOf<SubscriptionEntity?>(null) }
     Column(Modifier.fillMaxSize()) {
@@ -197,7 +210,8 @@ fun HomeScreen(
                             visible -> "展开胶囊"
                             else -> "召回胶囊"
                         }
-                        CurrentCard(running, row, hasRear = panel != null && prefs.rearEnabled, pillAction = pillAction,
+                        CurrentCard(running, row, backupArrivals = backupArrivals,
+                            hasRear = panel != null && prefs.rearEnabled, pillAction = pillAction,
                             onRefresh = { vm.send(BusMonitorService.REFRESH, running.id, row.sessionStartEpochMs) },
                             onMap = { vm.openMap(running.id) },
                             onPill = {
@@ -359,7 +373,8 @@ private fun SubscriptionCard(
 
 @Composable
 private fun CurrentCard(
-    rule: SubscriptionEntity, row: RuntimeSnapshotEntity, hasRear: Boolean, pillAction: String,
+    rule: SubscriptionEntity, row: RuntimeSnapshotEntity, backupArrivals: List<BackupRouteArrival>,
+    hasRear: Boolean, pillAction: String,
     onRefresh: () -> Unit, onMap: () -> Unit, onPill: () -> Unit, onRear: () -> Unit, onStop: () -> Unit
 ) {
     val model = BusStateEvaluator.restore(row, rule.walkMinutes)
@@ -396,6 +411,32 @@ private fun CurrentCard(
                 Text("第2班  " + model.secondFull,
                     color = if (model.focusSecond) Color.White else faded,
                     style = if (model.focusSecond) Numerals.copy(fontSize = 21.sp) else MaterialTheme.typography.bodyMedium)
+                if (backupArrivals.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    val primaryMin = model.first.effectiveMinutes ?: Int.MAX_VALUE
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        backupArrivals.forEach { backup ->
+                            val bMin = backup.forecast.first.effectiveMinutes ?: Int.MAX_VALUE
+                            val faster = bMin < primaryMin
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (faster) Emerald.copy(alpha = 0.22f) else Color(0xFF1E293B),
+                            ) {
+                                Text(
+                                    text = "备选 ${compactRouteName(backup.ref.routeName)} ${backup.forecast.first.brief}" +
+                                        if (faster) " · 更快" else "",
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                    fontSize = 12.sp,
+                                    color = if (faster) Color(0xFF62EDBC) else Color(0xFFCBD5E1),
+                                    fontWeight = if (faster) FontWeight.SemiBold else FontWeight.Normal,
+                                )
+                            }
+                        }
+                    }
+                }
                 if (model.advice.isNotEmpty() && !failed) {
                     Spacer(Modifier.height(10.dp))
                     Text((if (model.focusSecond) "下一班 · " else "") + model.advice,

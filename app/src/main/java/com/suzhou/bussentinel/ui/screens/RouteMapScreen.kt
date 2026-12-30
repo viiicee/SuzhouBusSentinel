@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -72,6 +73,9 @@ fun RouteMapScreen(
     var confirmStartPaused by remember { mutableStateOf<SubscriptionEntity?>(null) }
     var confirmReplace by remember { mutableStateOf<SubscriptionEntity?>(null) }
     var showAlightingDialog by remember { mutableStateOf(false) }
+    var showStationList by remember { mutableStateOf(false) }
+    val systemDark = isSystemInDarkTheme()
+    var darkMap by remember(systemDark) { mutableStateOf(systemDark) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -137,6 +141,10 @@ fun RouteMapScreen(
 
     LaunchedEffect(mapState) {
         renderer.render(mapState)
+    }
+
+    LaunchedEffect(darkMap) {
+        renderer.setDarkTiles(darkMap)
     }
 
     val routeLabel = remember(rule, mapState.routeStat) {
@@ -281,6 +289,16 @@ fun RouteMapScreen(
             MapControlPill(
                 label = "全线概览",
                 onClick = { renderer.focusFullRoute(animate = true) },
+            )
+            if (mapState.routeStat != null && mapState.routeStat!!.stations.isNotEmpty()) {
+                MapControlPill(
+                    label = "站点列表",
+                    onClick = { showStationList = true },
+                )
+            }
+            MapControlPill(
+                label = if (darkMap) "亮色图" else "暗色图",
+                onClick = { darkMap = !darkMap },
             )
             MapControlPill(
                 label = if (mapState.baseLayer == MapBaseLayer.AMAP) "切OSM" else "切高德",
@@ -495,6 +513,21 @@ fun RouteMapScreen(
         }
     }
 
+    if (showStationList && mapState.routeStat != null) {
+        StationTimelineDialog(
+            routeTitle = routeTitle,
+            stations = mapState.routeStat!!.stations.sortedBy { it.stationSort ?: Int.MAX_VALUE },
+            buses = mapState.buses,
+            targetStationId = mapState.activeStationId,
+            onDismiss = { showStationList = false },
+            onSelect = { stop ->
+                showStationList = false
+                vm.routeMap.selectPreviewStation(stop)
+                renderer.focusStation(stop, animate = true)
+            },
+        )
+    }
+
     if (showAlightingDialog && mapState.routeStat != null) {
         AlightingSetupDialog(
             routeName = routeLabel,
@@ -546,6 +579,101 @@ fun RouteMapScreen(
             },
         )
     }
+}
+
+@Composable
+private fun StationTimelineDialog(
+    routeTitle: String,
+    stations: List<RouteStatStationDto>,
+    buses: List<RealtimeBusDto>,
+    targetStationId: String,
+    onDismiss: () -> Unit,
+    onSelect: (RouteStatStationDto) -> Unit,
+) {
+    val busesBySort = remember(buses) {
+        buses.filter { it.arriveStationNo != null }.groupBy { it.arriveStationNo!! }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.privateInOverview(),
+        title = {
+            Column {
+                Text("沿线站点与实时车距", style = MaterialTheme.typography.titleMedium)
+                Text(routeTitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        text = {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                items(stations, key = { "${it.stationId}_${it.stationSort}" }) { stop ->
+                    val isTarget = targetStationId.isNotBlank() && stop.stationId.equals(targetStationId, ignoreCase = true)
+                    val busesHere = stop.stationSort?.let { busesBySort[it] }.orEmpty()
+                    Surface(
+                        onClick = { onSelect(stop) },
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isTarget) Emerald.copy(alpha = 0.14f) else Color.Transparent,
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                Modifier.size(22.dp).background(
+                                    if (isTarget) Emerald
+                                    else if (busesHere.isNotEmpty()) TransitBlue
+                                    else MaterialTheme.colorScheme.surfaceVariant,
+                                    CircleShape
+                                ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = stop.stationSort?.toString() ?: "•",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isTarget || busesHere.isNotEmpty()) Color.White
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = stop.stationName,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = if (isTarget || busesHere.isNotEmpty()) FontWeight.Bold else FontWeight.Normal,
+                                    )
+                                    if (isTarget) {
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("当前站", fontSize = 11.sp, color = Color(0xFF047857), fontWeight = FontWeight.SemiBold)
+                                    }
+                                    if (stop.tempCancelStop == 1) {
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("临时停靠取消", fontSize = 11.sp, color = AlertRed)
+                                    }
+                                }
+                                if (busesHere.isNotEmpty()) {
+                                    val busLabels = busesHere.joinToString(" · ") { b ->
+                                        val act = when (b.inoutType) {
+                                            1 -> "进站"
+                                            2 -> "离站"
+                                            else -> "在线"
+                                        }
+                                        "${b.displayName}($act)"
+                                    }
+                                    Text(busLabels, fontSize = 12.sp, color = TransitBlue, fontWeight = FontWeight.Medium)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("关闭") }
+        },
+    )
 }
 
 @Composable

@@ -9,6 +9,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.suzhou.bussentinel.R
 import com.suzhou.bussentinel.data.local.*
+import com.suzhou.bussentinel.domain.logic.AlightingSession
 import com.suzhou.bussentinel.domain.logic.BusStateEvaluator
 import com.suzhou.bussentinel.domain.logic.DepartureTarget
 import com.suzhou.bussentinel.domain.logic.Polling
@@ -223,12 +224,62 @@ class NotificationHelper(private val context: Context) {
     }
     fun clearBlocked() = manager.cancel(BLOCKED_ID)
 
+    private fun stopAlightingAction() = PendingIntent.getBroadcast(
+        context,
+        76,
+        MonitorActionReceiver.stopAlightingIntent(context).addFlags(Intent.FLAG_RECEIVER_FOREGROUND),
+        flags,
+    )
+
+    fun updateAlighting(session: AlightingSession) {
+        val status = when {
+            session.arrived -> "已到「${session.targetStationName}」，准备下车！"
+            session.remainingStations != null -> "距「${session.targetStationName}」还有 ${session.remainingStations} 站"
+            else -> "正在追踪 ${session.busName} → ${session.targetStationName}"
+        }
+        val detail = listOfNotNull(
+            status,
+            session.lastStationName?.let { "最近经过 $it" },
+            if (session.updateFailed) "位置重试中" else null,
+        ).joinToString(" · ")
+        val item = silent()
+            .setContentTitle("下车守护 · ${session.routeName}（${session.busName}）")
+            .setContentText(detail)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(detail))
+            .addAction(0, "已下车(关)", stopAlightingAction())
+            .build()
+        post(ALIGHTING_ONGOING_ID, item)
+    }
+
+    fun deliverAlightingAlert(session: AlightingSession) {
+        val text = if (session.arrived) {
+            "${session.busName} 已到达「${session.targetStationName}」，请立即下车！"
+        } else {
+            "${session.busName} 距「${session.targetStationName}」仅剩 ${session.remainingStations ?: session.leadStations} 站，请准备下车！"
+        }
+        val item = base(ALERT)
+            .setContentTitle("准备下车 · ${session.targetStationName}")
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setAutoCancel(true)
+            .addAction(0, "已下车", stopAlightingAction())
+            .build()
+        post(ALIGHTING_ALERT_ID, item)
+    }
+
+    fun cancelAlighting() {
+        manager.cancel(ALIGHTING_ONGOING_ID)
+        manager.cancel(ALIGHTING_ALERT_ID)
+    }
+
     companion object {
         const val FOREGROUND_ID = 71
         const val ALERT_ID = 72
         const val BLOCKED_ID = 73
         const val DEPARTURE_ID = 74
         const val TEST_ID = 75
+        const val ALIGHTING_ONGOING_ID = 76
+        const val ALIGHTING_ALERT_ID = 77
         const val ONGOING = "channel_monitor_ongoing"
         const val ALERT = "channel_arrival_card_v2"
         const val DEPARTURE = "channel_departure_card_v2"

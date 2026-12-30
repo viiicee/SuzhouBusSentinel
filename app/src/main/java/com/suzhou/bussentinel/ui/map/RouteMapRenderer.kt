@@ -129,6 +129,19 @@ internal class RouteMapRenderer(
         }
     }
 
+    fun focusStation(station: RouteStatStationDto, animate: Boolean = true) {
+        if (!station.hasValidLocation) return
+        val layer = currentLayer ?: MapBaseLayer.AMAP
+        val point = RouteMapTiles.toMapPoint(station.latitude!!, station.longitude!!, layer)
+        moveToPoint(point, 16.0, animate)
+    }
+
+    fun setDarkTiles(enabled: Boolean) {
+        val tiles = mapView.overlayManager.tilesOverlay
+        tiles.setColorFilter(if (enabled) DARK_TILE_FILTER else null)
+        mapView.invalidate()
+    }
+
     fun detach() {
         busAnimators.values.forEach { it.cancel() }
         busAnimators.clear()
@@ -677,6 +690,18 @@ internal class RouteMapRenderer(
         private const val TARGET_EMERALD_COLOR = 0xFF10B981.toInt()
         private const val BUS_ARROW_COLOR = 0xFFF97316.toInt()
         private const val BUS_ANIMATION_MS = 800L
+
+        // Soft dark-mode map tile filter (inverts bright white roads into calm slate-navy while keeping labels readable).
+        private val DARK_TILE_FILTER = ColorMatrixColorFilter(
+            ColorMatrix(
+                floatArrayOf(
+                    -0.82f, 0f, 0f, 0f, 228f,
+                    0f, -0.82f, 0f, 0f, 232f,
+                    0f, 0f, -0.76f, 0f, 240f,
+                    0f, 0f, 0f, 1f, 0f,
+                )
+            )
+        )
 
         internal fun normalizeBearing(rotation: Double?): Float {
             if (rotation == null || !rotation.isFinite()) return 0f
