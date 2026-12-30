@@ -50,9 +50,11 @@ internal class RouteMapController(
     private var visible = false
     private var pollJob: Job? = null
 
-    fun open(rule: SubscriptionEntity) {
+    fun open(rule: SubscriptionEntity, initialForecast: BusViewState? = null) {
         val previous = current.value
-        val sameRule = previous.subscriptionId == rule.id && previous.rule?.segmentId == rule.segmentId
+        val sameRule = previous.subscriptionId == rule.id &&
+            previous.rule?.segmentId == rule.segmentId &&
+            previous.rule?.stationId == rule.stationId
         val cachedStat = routeStatCache[rule.routeId]?.let { BusJson.matchRouteStat(it, rule.segmentId) }
         pollJob?.cancel()
         pollJob = null
@@ -61,7 +63,7 @@ internal class RouteMapController(
             rule = rule,
             routeStat = cachedStat ?: if (sameRule) previous.routeStat else null,
             buses = if (sameRule) previous.buses else emptyList(),
-            forecast = if (sameRule) previous.forecast else null,
+            forecast = initialForecast ?: if (sameRule) previous.forecast else null,
             baseLayer = previous.baseLayer,
             loadingInitial = cachedStat == null,
             refreshing = false,
@@ -179,7 +181,9 @@ internal class RouteMapController(
 
         currentCoroutineContext().ensureActive()
         current.update { prev ->
-            if (prev.subscriptionId != rule.id) return@update prev
+            if (prev.subscriptionId != rule.id ||
+                prev.rule?.segmentId != rule.segmentId ||
+                prev.rule?.stationId != rule.stationId) return@update prev
             val updatedBuses = busesResult ?: prev.buses
             val failed = busFailed || (statFailed && prev.routeStat == null && stat == null)
             prev.copy(

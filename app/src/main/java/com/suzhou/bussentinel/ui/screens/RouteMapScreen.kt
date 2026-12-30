@@ -50,13 +50,13 @@ fun RouteMapScreen(
     val mapState by vm.routeMap.state.collectAsStateWithLifecycle()
     val home by vm.home.collectAsStateWithLifecycle()
 
-    val rule = home?.rules?.firstOrNull { it.id == mapState.subscriptionId } ?: mapState.rule
+    val rule = home?.rules?.firstOrNull { it.id != 0L && it.id == mapState.subscriptionId } ?: mapState.rule
     LaunchedEffect(rule) {
-        if (rule != null) vm.routeMap.syncRule(rule)
+        if (rule != null && rule.id > 0L) vm.routeMap.syncRule(rule)
     }
 
     val activeSnapshot = home?.snapshot
-    val isMonitoringThis = activeSnapshot != null && rule != null && activeSnapshot.subscriptionId == rule.id
+    val isMonitoringThis = activeSnapshot != null && rule != null && rule.id > 0L && activeSnapshot.subscriptionId == rule.id
     val effectiveForecast = mapState.forecast
         ?: activeSnapshot?.takeIf { isMonitoringThis && it.lastSuccessEpochMs > 0L }
             ?.let { BusStateEvaluator.restore(it, rule?.walkMinutes ?: 0) }
@@ -338,7 +338,9 @@ fun RouteMapScreen(
                     if (rule != null) {
                         Button(
                             onClick = {
-                                if (isMonitoringThis) {
+                                if (rule.id == 0L) {
+                                    vm.subscribeFromPreview(rule)
+                                } else if (isMonitoringThis) {
                                     vm.stop(activeSnapshot)
                                 } else if (!prefs.foregroundEnabled) {
                                     confirmStartPaused = rule
@@ -356,7 +358,11 @@ fun RouteMapScreen(
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                         ) {
                             Text(
-                                text = if (isMonitoringThis) "停止盯车" else "开始盯车",
+                                text = when {
+                                    rule.id == 0L -> "添加订阅"
+                                    isMonitoringThis -> "停止盯车"
+                                    else -> "开始盯车"
+                                },
                                 style = MaterialTheme.typography.labelLarge,
                                 fontSize = 14.sp,
                             )

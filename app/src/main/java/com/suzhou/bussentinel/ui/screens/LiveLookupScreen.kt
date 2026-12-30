@@ -221,10 +221,19 @@ private fun StationBoard(station: StationDto, state: LookupState, vm: MainViewMo
                 }
             }
             at != null -> items(routes, key = { it.boardKey }) { route ->
-                LiveRouteCard(route, at.toLocalTime(), stale = state.error != null) {
-                    focus.clearFocus()
-                    vm.subscribe(station, route)
-                }
+                LiveRouteCard(
+                    route = route,
+                    time = at.toLocalTime(),
+                    stale = state.error != null,
+                    openMap = {
+                        focus.clearFocus()
+                        vm.openMapForRoute(station, route)
+                    },
+                    subscribe = {
+                        focus.clearFocus()
+                        vm.subscribe(station, route)
+                    },
+                )
             }
         }
     }

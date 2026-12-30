@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.suzhou.bussentinel.data.api.*
 import com.suzhou.bussentinel.data.local.*
+import com.suzhou.bussentinel.domain.logic.BusStateEvaluator
 import com.suzhou.bussentinel.domain.logic.SubscriptionRules
 import com.suzhou.bussentinel.domain.logic.withAutomaticName
 import com.suzhou.bussentinel.domain.model.nextText
@@ -227,10 +228,42 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun openMapForRoute(station: StationDto, route: RouteDto) {
+        val existing = home.value?.rules?.firstOrNull {
+            it.stationId.equals(station.stationId, ignoreCase = true) &&
+                it.segmentId.equals(route.segmentId, ignoreCase = true)
+        }
+        if (existing != null) {
+            routeMap.open(existing, BusStateEvaluator.evaluate(route, existing.walkMinutes))
+        } else {
+            val preview = SubscriptionEntity(id = 0L, walkMinutes = 0).withTarget(station, route)
+            routeMap.open(preview, BusStateEvaluator.evaluate(route, 0))
+        }
+        navigate(Page.MAP)
+    }
+
     fun subscribe(station: StationDto, route: RouteDto) {
         fromPicker = false
         replacing = false
         draft = SubscriptionEntity().withAutomaticName(true).withTarget(station, route)
+        formError = null
+        navigate(Page.EDIT)
+    }
+
+    fun subscribeFromPreview(preview: SubscriptionEntity) {
+        fromPicker = false
+        replacing = false
+        draft = SubscriptionEntity(
+            stationId = preview.stationId,
+            stationName = preview.stationName,
+            stationRoadHint = preview.stationRoadHint,
+            stationLat = preview.stationLat,
+            stationLng = preview.stationLng,
+            routeId = preview.routeId,
+            routeName = preview.routeName,
+            segmentId = preview.segmentId,
+            endStation = preview.endStation,
+        ).withAutomaticName(true)
         formError = null
         navigate(Page.EDIT)
     }

@@ -3,6 +3,7 @@ package com.suzhou.bussentinel.ui.screens
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,7 +18,13 @@ import com.suzhou.bussentinel.ui.theme.Numerals
 import java.time.LocalTime
 
 @Composable
-internal fun LiveRouteCard(route: RouteDto, time: LocalTime, stale: Boolean, subscribe: () -> Unit) {
+internal fun LiveRouteCard(
+    route: RouteDto,
+    time: LocalTime,
+    stale: Boolean,
+    openMap: () -> Unit,
+    subscribe: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val bus = remember(route, time) { BusStateEvaluator.evaluate(route, 0, time) }
     SurfaceCard(Modifier.testTag("board-route")) {
@@ -42,6 +49,10 @@ internal fun LiveRouteCard(route: RouteDto, time: LocalTime, stale: Boolean, sub
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Hint(hours, Modifier.weight(1f))
             if (route.segmentId.isNotBlank() && route.routeId.isNotBlank()) {
+                TextButton(openMap, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                    Icon(Icons.Default.Place, null, Modifier.size(17.dp))
+                    Text("地图", fontSize = 14.sp)
+                }
                 TextButton(subscribe, contentPadding = PaddingValues(horizontal = 4.dp)) {
                     Icon(Icons.Default.Add, null, Modifier.size(17.dp))
                     Text("添加订阅", fontSize = 14.sp)
