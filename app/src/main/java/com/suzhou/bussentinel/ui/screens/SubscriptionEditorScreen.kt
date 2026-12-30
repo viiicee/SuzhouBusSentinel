@@ -162,10 +162,12 @@ fun SubscriptionEditorScreen(vm: MainViewModel, islandEnabled: Boolean) {
                     }
                     Row {
                         if (draft.id > 0L) {
+                            TextButton({ focus.clearFocus(); vm.duplicateSubscription(draft) },
+                                contentPadding = PaddingValues(horizontal = 4.dp)) { Text("复制") }
                             TextButton({ focus.clearFocus(); vm.createReturnSubscription(draft) },
-                                contentPadding = PaddingValues(horizontal = 6.dp)) { Text("生成返程") }
+                                contentPadding = PaddingValues(horizontal = 4.dp)) { Text("返程") }
                         }
-                        TextButton(vm::changeTarget, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("更换") }
+                        TextButton(vm::changeTarget, contentPadding = PaddingValues(horizontal = 4.dp)) { Text("更换") }
                     }
                 }
                 SwitchLine("启用自动盯车", draft.isEnabled, { vm.updateDraft(vm.draft.copy(isEnabled = it)) })
@@ -210,6 +212,57 @@ fun SubscriptionEditorScreen(vm: MainViewModel, islandEnabled: Boolean) {
                                     selected = picked,
                                     onClick = { vm.toggleDraftBackupRoute(candidate) },
                                     label = { Text("${compactRouteName(candidate.label)} 往${candidate.endStation}", fontSize = 13.sp) },
+                                )
+                            }
+                        }
+                    }
+                }
+                SurfaceCard {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("默认下车站（上车一键守下车）", style = MaterialTheme.typography.titleSmall)
+                            val target = vm.draftAlightingTarget
+                            Hint(
+                                if (target != null) "已设：${target.stationName}（提前 ${target.leadStations} 站提醒）"
+                                else "可选设置常用下车站，上车后 1 秒切换下车守护。",
+                                Modifier.padding(top = 2.dp),
+                            )
+                        }
+                        TextButton(
+                            onClick = { focus.clearFocus(); vm.loadAlightingStops() },
+                            enabled = !vm.loadingAlightingStops,
+                        ) {
+                            Text(if (vm.loadingAlightingStops) "加载中…" else "选下车站")
+                        }
+                    }
+                    vm.draftAlightingTarget?.let { target ->
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            listOf(1, 2).forEach { lead ->
+                                FilterChip(
+                                    selected = target.leadStations == lead,
+                                    onClick = { vm.setDraftAlightingLead(lead) },
+                                    label = { Text("提前 $lead 站", fontSize = 13.sp) },
+                                )
+                            }
+                            Spacer(Modifier.weight(1f))
+                            TextButton(onClick = vm::clearDraftAlighting) { Text("清除") }
+                        }
+                    }
+                    if (vm.alightingStopCandidates.isNotEmpty()) {
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            vm.alightingStopCandidates.forEach { stop ->
+                                val picked = vm.draftAlightingTarget?.stationId?.equals(stop.stationId, ignoreCase = true) == true
+                                FilterChip(
+                                    selected = picked,
+                                    onClick = { vm.selectDraftAlightingStop(stop) },
+                                    label = { Text("${stop.stationSort}.${stop.stationName}", fontSize = 13.sp) },
                                 )
                             }
                         }

@@ -4,8 +4,11 @@ import android.content.Context
 import android.os.PowerManager
 import android.util.Log
 import com.suzhou.bussentinel.data.Session
+import com.suzhou.bussentinel.data.api.BusJson
 import com.suzhou.bussentinel.data.local.RuntimeSnapshotEntity
+import com.suzhou.bussentinel.domain.logic.BusStateEvaluator
 import com.suzhou.bussentinel.domain.logic.Polling
+import com.suzhou.bussentinel.domain.model.compactRouteName
 import com.suzhou.bussentinel.graph
 import com.suzhou.bussentinel.overlay.FloatingPillController
 import com.suzhou.bussentinel.overlay.IslandMode
@@ -27,6 +30,7 @@ internal class MonitorLoop(
             graph.scope.launch(Dispatchers.Main) { close() }
         })
     private val refresh = Channel<Unit>(Channel.CONFLATED)
+    private val backupSummary = MutableStateFlow<String?>(null)
     val finished = CompletableDeferred<Unit>()
     val pill = FloatingPillController(context, scope, onRefresh = ::refreshNow,
         onDismiss = { graph.scope.launch { graph.repository.stopByUser(session.rule.id, session.token) } })
@@ -47,10 +51,36 @@ internal class MonitorLoop(
                 val started = System.currentTimeMillis()
                 val result = graph.repository.poll(session) ?: break
                 graph.refreshWidgets()
+                refreshBackupSummary(result.row)
                 val wait = Polling.intervalMs(result.row, power.isInteractive)
                 val elapsed = (System.currentTimeMillis() - started).coerceAtLeast(0)
                 withTimeoutOrNull((wait - elapsed).coerceAtLeast(1_000)) { refresh.receive() }
             }
+        }
+    }
+
+    private suspend fun refreshBackupSummary(row: RuntimeSnapshotEntity) {
+        val backups = runCatching { graph.prefs.data.first().backupRoutes[session.rule.id].orEmpty() }
+            .getOrDefault(emptyList())
+        if (backups.isEmpty() || session.rule.stationId.isBlank()) {
+            backupSummary.value = null
+            return
+        }
+        try {
+            val routes = graph.api.routes(session.rule.stationId, session.rule.stationLng, session.rule.stationLat)
+            val primaryMin = BusStateEvaluator.restore(row, session.rule.walkMinutes).first.effectiveMinutes ?: Int.MAX_VALUE
+            val summary = backups.mapNotNull { ref ->
+                BusJson.match(routes, ref.segmentId, ref.routeId)?.let { matched ->
+                    val eval = BusStateEvaluator.evaluate(matched, session.rule.walkMinutes)
+                    val faster = (eval.first.effectiveMinutes ?: Int.MAX_VALUE) < primaryMin
+                    "备选 ${compactRouteName(ref.routeName)} ${eval.first.brief}" + if (faster) " · 更快" else ""
+                }
+            }.joinToString("  |  ").ifBlank { null }
+            backupSummary.value = summary
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Keep previous backup summary on transient network failure.
         }
     }
 
@@ -65,9 +95,13 @@ internal class MonitorLoop(
         var lastWalk = session.rule.walkMinutes
         var lastName = session.rule.name
         var lastTitle = ""
-        combine(graph.dao.observeRuntime(), graph.prefs.data, rules) { row, prefs, rule ->
-            Triple(row, prefs, rule)
-        }.collectLatest { (row, prefs, rule) ->
+        combine(graph.dao.observeRuntime(), graph.prefs.data, rules, backupSummary) { row, prefs, rule, backup ->
+            listOf(row, prefs, rule, backup)
+        }.collectLatest { values ->
+            val row = values[0] as RuntimeSnapshotEntity?
+            val prefs = values[1] as com.suzhou.bussentinel.data.local.UserPrefs
+            val rule = values[2] as com.suzhou.bussentinel.data.local.SubscriptionEntity
+            val backupLine = values[3] as String?
             if (row?.isMonitoring != true || row.subscriptionId != session.rule.id ||
                 row.sessionStartEpochMs != session.token || !prefs.foregroundEnabled) {
                 close()
@@ -85,7 +119,7 @@ internal class MonitorLoop(
                 notified = row
                 requestedIsland = wantsNative
             }
-            pill.update(row, prefs, native, rule)
+            pill.update(row, prefs, native, rule, backupLine)
             delay((row.monitorEndEpochMs - System.currentTimeMillis()).coerceAtLeast(0))
             graph.scope.launch {
                 graph.repository.finish(session.rule.id, session.token, due = row.monitorEndEpochMs)

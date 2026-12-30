@@ -15,6 +15,14 @@ data class BackupRouteRef(
 )
 
 @Serializable
+data class DefaultAlightingTarget(
+    val stationId: String,
+    val stationName: String,
+    val stationSort: Int,
+    val leadStations: Int = 1,
+)
+
+@Serializable
 data class SubscriptionBackupItem(
     val name: String,
     val stationId: String,
@@ -39,6 +47,7 @@ data class SubscriptionBackupItem(
     val reminderMode: String = ReminderMode.BOTH.name,
     val nameFollowsTime: Boolean = false,
     val backupRoutes: List<BackupRouteRef> = emptyList(),
+    val defaultAlighting: DefaultAlightingTarget? = null,
 )
 
 @Serializable
@@ -48,8 +57,14 @@ data class SubscriptionBackupBundle(
     val subscriptions: List<SubscriptionBackupItem> = emptyList(),
 )
 
+data class DecodedBackupEntry(
+    val rule: SubscriptionEntity,
+    val backupRoutes: List<BackupRouteRef>,
+    val defaultAlighting: DefaultAlightingTarget? = null,
+)
+
 data class DecodedBackup(
-    val items: List<Pair<SubscriptionEntity, List<BackupRouteRef>>>,
+    val items: List<DecodedBackupEntry>,
 )
 
 object SubscriptionBackupCodec {
@@ -63,6 +78,7 @@ object SubscriptionBackupCodec {
     fun encode(
         rules: List<SubscriptionEntity>,
         backupRoutesByRuleId: Map<Long, List<BackupRouteRef>> = emptyMap(),
+        alightingByRuleId: Map<Long, DefaultAlightingTarget> = emptyMap(),
         exportedAtEpochMs: Long = System.currentTimeMillis(),
     ): String {
         val items = rules.map { r ->
@@ -90,6 +106,7 @@ object SubscriptionBackupCodec {
                 reminderMode = r.reminderMode.name,
                 nameFollowsTime = r.nameFollowsTime,
                 backupRoutes = backupRoutesByRuleId[r.id].orEmpty(),
+                defaultAlighting = alightingByRuleId[r.id],
             )
         }
         return json.encodeToString(
@@ -131,7 +148,14 @@ object SubscriptionBackupCodec {
                 reminderMode = mode,
                 nameFollowsTime = item.nameFollowsTime,
             )
-            entity to item.backupRoutes.filter { it.routeId.isNotBlank() && it.segmentId.isNotBlank() }.take(2)
+            val alighting = item.defaultAlighting?.takeIf {
+                it.stationId.isNotBlank() && it.stationName.isNotBlank() && it.stationSort > 0
+            }
+            DecodedBackupEntry(
+                rule = entity,
+                backupRoutes = item.backupRoutes.filter { it.routeId.isNotBlank() && it.segmentId.isNotBlank() }.take(2),
+                defaultAlighting = alighting,
+            )
         }
         return DecodedBackup(pairs)
     }
@@ -147,6 +171,18 @@ object SubscriptionBackupCodec {
         if (raw.isBlank()) return emptyMap()
         return runCatching {
             json.decodeFromString<Map<String, List<BackupRouteRef>>>(raw)
+                .mapNotNull { (k, v) -> k.toLongOrNull()?.let { it to v } }
+                .toMap()
+        }.getOrDefault(emptyMap())
+    }
+
+    fun encodeAlightingMap(map: Map<Long, DefaultAlightingTarget>): String =
+        json.encodeToString(map.mapKeys { it.key.toString() })
+
+    fun decodeAlightingMap(raw: String): Map<Long, DefaultAlightingTarget> {
+        if (raw.isBlank()) return emptyMap()
+        return runCatching {
+            json.decodeFromString<Map<String, DefaultAlightingTarget>>(raw)
                 .mapNotNull { (k, v) -> k.toLongOrNull()?.let { it to v } }
                 .toMap()
         }.getOrDefault(emptyMap())

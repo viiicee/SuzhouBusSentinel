@@ -1,10 +1,12 @@
 package com.suzhou.bussentinel.ui.map
 
 import android.animation.ValueAnimator
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.*
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.view.MotionEvent
 import android.view.animation.DecelerateInterpolator
 import com.suzhou.bussentinel.data.api.RealtimeBusDto
 import com.suzhou.bussentinel.data.api.RouteStatDto
@@ -26,11 +28,45 @@ internal class RouteMapRenderer(
     private val context: Context,
     private val mapView: MapView,
     private val onStationSelected: (RouteStatStationDto) -> Unit = {},
+    private val onFollowChanged: (String?) -> Unit = {},
 ) {
     private val density = context.resources.displayMetrics.density
     private var currentLayer: MapBaseLayer? = null
     private var renderedRouteKey: String? = null
     private var hasInitialCentered = false
+    private var followedBusKey: String? = null
+    private var downX = 0f
+    private var downY = 0f
+
+    init {
+        attachDragCancelListener()
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun attachDragCancelListener() {
+        val slop = 16f * density
+        mapView.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.x
+                    downY = event.y
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    if (followedBusKey != null && hypot(event.x - downX, event.y - downY) > slop) {
+                        stopFollowing()
+                    }
+                }
+            }
+            false
+        }
+    }
+
+    fun stopFollowing() {
+        if (followedBusKey != null) {
+            followedBusKey = null
+            onFollowChanged(null)
+        }
+    }
 
     private var routePolyline: Polyline? = null
     private val stationMarkers = mutableListOf<Marker>()
@@ -251,12 +287,26 @@ internal class RouteMapRenderer(
                     rotation = toOsmdroidRotation(targetRot)
                     title = bus.displayName
                     snippet = buildBusSnippet(bus)
+                    setOnMarkerClickListener { clicked, _ ->
+                        clicked.showInfoWindow()
+                        followedBusKey = key
+                        onFollowChanged(bus.displayName)
+                        moveToPoint(clicked.position, maxOf(mapView.zoomLevelDouble, 15.8), animate = true)
+                        true
+                    }
                 }
                 busMarkers[key] = marker
                 mapView.overlays.add(marker)
             } else {
                 existing.title = bus.displayName
                 existing.snippet = buildBusSnippet(bus)
+                existing.setOnMarkerClickListener { clicked, _ ->
+                    clicked.showInfoWindow()
+                    followedBusKey = key
+                    onFollowChanged(bus.displayName)
+                    moveToPoint(clicked.position, maxOf(mapView.zoomLevelDouble, 15.8), animate = true)
+                    true
+                }
                 if (animate) {
                     animateBusMarker(key, existing, targetPos, toOsmdroidRotation(targetRot))
                 } else {
@@ -265,11 +315,15 @@ internal class RouteMapRenderer(
                     existing.rotation = toOsmdroidRotation(targetRot)
                 }
             }
+            if (followedBusKey == key) {
+                mapView.post { mapView.controller.animateTo(targetPos) }
+            }
         }
 
         // Remove buses that are no longer online.
         val staleKeys = busMarkers.keys.filter { it !in activeKeys }
         staleKeys.forEach { key ->
+            if (followedBusKey == key) stopFollowing()
             busAnimators.remove(key)?.cancel()
             busMarkers.remove(key)?.let { marker ->
                 marker.closeInfoWindow()

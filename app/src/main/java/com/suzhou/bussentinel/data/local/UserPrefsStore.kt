@@ -2,6 +2,7 @@ package com.suzhou.bussentinel.data.local
 
 import android.content.Context
 import com.suzhou.bussentinel.domain.logic.BackupRouteRef
+import com.suzhou.bussentinel.domain.logic.DefaultAlightingTarget
 import com.suzhou.bussentinel.domain.logic.SubscriptionBackupCodec
 import com.suzhou.bussentinel.overlay.IslandMode
 import com.suzhou.bussentinel.overlay.IslandPlacement
@@ -27,6 +28,7 @@ data class UserPrefs(
     val foregroundEnabled: Boolean = true,
     val notificationTitle: String = "",
     val backupRoutes: Map<Long, List<BackupRouteRef>> = emptyMap(),
+    val alightingTargets: Map<Long, DefaultAlightingTarget> = emptyMap(),
 )
 
 class UserPrefsStore(context: Context) {
@@ -46,6 +48,7 @@ class UserPrefsStore(context: Context) {
     private val camera = intPreferencesKey("camera_percent")
     private val right = booleanPreferencesKey("camera_on_right")
     private val backupRoutesKey = stringPreferencesKey("backup_routes_json")
+    private val alightingTargetsKey = stringPreferencesKey("alighting_targets_json")
 
     val data = store.data.catch {
         if (it is IOException) emit(emptyPreferences()) else throw it
@@ -57,7 +60,8 @@ class UserPrefsStore(context: Context) {
             islandEnabled = it[islandEnabledKey] ?: true,
             hideFromRecents = it[hideTask] ?: true, foregroundEnabled = it[foreground] ?: true,
             notificationTitle = it[title].orEmpty(),
-            backupRoutes = SubscriptionBackupCodec.decodeBackupRoutesMap(it[backupRoutesKey].orEmpty()))
+            backupRoutes = SubscriptionBackupCodec.decodeBackupRoutesMap(it[backupRoutesKey].orEmpty()),
+            alightingTargets = SubscriptionBackupCodec.decodeAlightingMap(it[alightingTargetsKey].orEmpty()))
     }
 
     suspend fun hideFromRecents(hide: Boolean) { store.edit { it[hideTask] = hide } }
@@ -112,6 +116,19 @@ class UserPrefsStore(context: Context) {
             if (cleaned.isEmpty()) current.remove(subscriptionId) else current[subscriptionId] = cleaned
             if (current.isEmpty()) prefs.remove(backupRoutesKey)
             else prefs[backupRoutesKey] = SubscriptionBackupCodec.encodeBackupRoutesMap(current)
+        }
+    }
+
+    suspend fun setAlightingTarget(subscriptionId: Long, target: DefaultAlightingTarget?) {
+        store.edit { prefs ->
+            val current = SubscriptionBackupCodec.decodeAlightingMap(prefs[alightingTargetsKey].orEmpty()).toMutableMap()
+            if (target == null || target.stationId.isBlank() || target.stationSort <= 0) {
+                current.remove(subscriptionId)
+            } else {
+                current[subscriptionId] = target
+            }
+            if (current.isEmpty()) prefs.remove(alightingTargetsKey)
+            else prefs[alightingTargetsKey] = SubscriptionBackupCodec.encodeAlightingMap(current)
         }
     }
 

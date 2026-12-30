@@ -74,6 +74,7 @@ fun RouteMapScreen(
     var confirmReplace by remember { mutableStateOf<SubscriptionEntity?>(null) }
     var showAlightingDialog by remember { mutableStateOf(false) }
     var showStationList by remember { mutableStateOf(false) }
+    var followedBusName by remember { mutableStateOf<String?>(null) }
     val systemDark = isSystemInDarkTheme()
     var darkMap by remember(systemDark) { mutableStateOf(systemDark) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -94,9 +95,12 @@ fun RouteMapScreen(
             minZoomLevel = 4.0
             maxZoomLevel = 19.0
         }
-        view to RouteMapRenderer(context, view) { tappedStation ->
-            vm.routeMap.selectPreviewStation(tappedStation)
-        }
+        view to RouteMapRenderer(
+            context = context,
+            mapView = view,
+            onStationSelected = { tappedStation -> vm.routeMap.selectPreviewStation(tappedStation) },
+            onFollowChanged = { name -> followedBusName = name },
+        )
     }
     val mapView = mapHolder.first
     val renderer = mapHolder.second
@@ -229,6 +233,23 @@ fun RouteMapScreen(
                             )
                         }
                     }
+                }
+            }
+
+            followedBusName?.let { busLabel ->
+                Surface(
+                    onClick = { renderer.stopFollowing() },
+                    modifier = Modifier.shadow(4.dp, RoundedCornerShape(14.dp)),
+                    shape = RoundedCornerShape(14.dp),
+                    color = TransitBlue,
+                    contentColor = Color.White,
+                ) {
+                    Text(
+                        text = "视角跟随中 · $busLabel（点此或拖动地图解除）",
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             }
 

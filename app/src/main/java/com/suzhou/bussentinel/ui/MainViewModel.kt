@@ -9,11 +9,13 @@ import com.suzhou.bussentinel.data.local.*
 import com.suzhou.bussentinel.domain.logic.AlightingSession
 import com.suzhou.bussentinel.domain.logic.BackupRouteRef
 import com.suzhou.bussentinel.domain.logic.BusStateEvaluator
+import com.suzhou.bussentinel.domain.logic.DefaultAlightingTarget
 import com.suzhou.bussentinel.domain.logic.RouteSearchMatcher
 import com.suzhou.bussentinel.domain.logic.SubscriptionBackupCodec
 import com.suzhou.bussentinel.domain.logic.SubscriptionRules
 import com.suzhou.bussentinel.domain.logic.withAutomaticName
 import com.suzhou.bussentinel.domain.model.nextText
+import com.suzhou.bussentinel.domain.model.shortRoute
 import com.suzhou.bussentinel.graph
 import com.suzhou.bussentinel.service.BusMonitorService
 import com.suzhou.bussentinel.ui.map.BackupRouteArrival
@@ -106,6 +108,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var loadingBackupCandidates by mutableStateOf(false)
         private set
+    var draftAlightingTarget by mutableStateOf<DefaultAlightingTarget?>(null)
+        private set
+    var alightingStopCandidates by mutableStateOf<List<RouteStatStationDto>>(emptyList())
+        private set
+    var loadingAlightingStops by mutableStateOf(false)
+        private set
     var saving by mutableStateOf(false)
         private set
     var formError by mutableStateOf<String?>(null)
@@ -177,6 +185,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         draft = SubscriptionEntity().withAutomaticName(true)
         draftBackupRoutes = emptyList()
         backupCandidates = emptyList()
+        draftAlightingTarget = null
+        alightingStopCandidates = emptyList()
         fromPicker = true
         replacing = false
         picker = PickerState()
@@ -191,7 +201,117 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         draft = rule
         draftBackupRoutes = preferences.value.backupRoutes[rule.id].orEmpty()
         backupCandidates = emptyList()
+        draftAlightingTarget = preferences.value.alightingTargets[rule.id]
+        alightingStopCandidates = emptyList()
         page = Page.EDIT
+    }
+
+    fun loadAlightingStops() {
+        val current = draft
+        if (current.routeId.isBlank() || loadingAlightingStops) return
+        loadingAlightingStops = true
+        viewModelScope.launch {
+            try {
+                val stats = withContext(Dispatchers.IO) { graph.directory.routeStat(current.routeId) }
+                val matched = BusJson.matchRouteStat(stats, current.segmentId)
+                val sorted = matched?.stations.orEmpty()
+                    .filter { it.stationId.isNotBlank() && it.stationName.isNotBlank() && it.stationSort != null }
+                    .sortedBy { it.stationSort ?: Int.MAX_VALUE }
+                val boardingSort = sorted.firstOrNull {
+                    it.stationId.equals(current.stationId, ignoreCase = true)
+                }?.stationSort
+                val after = if (boardingSort != null) sorted.filter { (it.stationSort ?: 0) > boardingSort } else sorted
+                alightingStopCandidates = after.ifEmpty { sorted }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                notices.trySend("未能加载沿线站点，请稍后重试")
+            } finally {
+                loadingAlightingStops = false
+            }
+        }
+    }
+
+    fun selectDraftAlightingStop(stop: RouteStatStationDto) {
+        val lead = draftAlightingTarget?.leadStations ?: 1
+        draftAlightingTarget = DefaultAlightingTarget(
+            stationId = stop.stationId,
+            stationName = stop.stationName,
+            stationSort = stop.stationSort ?: 1,
+            leadStations = lead,
+        )
+    }
+
+    fun setDraftAlightingLead(lead: Int) {
+        draftAlightingTarget = draftAlightingTarget?.copy(leadStations = lead.coerceIn(1, 3))
+    }
+
+    fun clearDraftAlighting() {
+        draftAlightingTarget = null
+    }
+
+    fun duplicateSubscription(rule: SubscriptionEntity) {
+        val duration = (rule.endTimeMinute - rule.startTimeMinute).coerceIn(15, 180)
+        val shiftedStart = (rule.startTimeMinute + 60).coerceAtMost(1439 - duration)
+        val shiftedEnd = (shiftedStart + duration).coerceAtMost(1439)
+        fromPicker = false
+        replacing = false
+        formError = null
+        draft = rule.copy(
+            id = 0L,
+            startTimeMinute = shiftedStart,
+            endTimeMinute = shiftedEnd,
+            name = if (rule.nameFollowsTime) rule.name else "${rule.name.take(14)}副本",
+        ).let { if (it.nameFollowsTime) it.withAutomaticName(true) else it }
+        draftBackupRoutes = preferences.value.backupRoutes[rule.id].orEmpty()
+        draftAlightingTarget = preferences.value.alightingTargets[rule.id]
+        backupCandidates = emptyList()
+        alightingStopCandidates = emptyList()
+        notices.trySend("已复制为新订阅草稿，调整时间后保存即可")
+    }
+
+    fun boardAndStartDefaultAlighting(
+        rule: SubscriptionEntity,
+        row: RuntimeSnapshotEntity,
+        target: DefaultAlightingTarget,
+    ) {
+        stop(row)
+        viewModelScope.launch {
+            try {
+                val stats = withContext(Dispatchers.IO) { graph.directory.routeStat(rule.routeId) }
+                val matched = BusJson.matchRouteStat(stats, rule.segmentId)
+                val boardingSort = matched?.stations?.firstOrNull {
+                    it.stationId.equals(rule.stationId, ignoreCase = true)
+                }?.stationSort
+                val buses = withContext(Dispatchers.IO) { graph.api.busesBySegment(rule.segmentId) }
+                val chosenBus = if (boardingSort != null) {
+                    buses.minByOrNull { kotlin.math.abs((it.arriveStationNo ?: 0) - boardingSort) }
+                } else buses.firstOrNull()
+                if (chosenBus == null) {
+                    notices.trySend("暂未定位到在线车辆，可在地图页手动开启下车提醒")
+                    return@launch
+                }
+                graph.alighting.start(
+                    AlightingSession(
+                        routeName = rule.shortRoute,
+                        segmentId = rule.segmentId,
+                        busNo = chosenBus.busNo.ifBlank { chosenBus.stableKey },
+                        busName = chosenBus.displayName,
+                        targetStationId = target.stationId,
+                        targetStationName = target.stationName,
+                        targetStationSort = target.stationSort,
+                        leadStations = target.leadStations,
+                        lastStationName = chosenBus.arriveStationName,
+                        lastStationNo = chosenBus.arriveStationNo,
+                    )
+                )
+                notices.trySend("已上车 · 开始守护 ${chosenBus.displayName} → ${target.stationName}")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                notices.trySend("已停止等车；下车守护启动失败，可在地图页重试")
+            }
+        }
     }
 
     fun loadBackupCandidates() {
@@ -334,7 +454,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun exportBackupJson(): String = withContext(Dispatchers.IO) {
         val rules = graph.dao.all()
         val prefs = graph.prefs.data.first()
-        SubscriptionBackupCodec.encode(rules, prefs.backupRoutes)
+        SubscriptionBackupCodec.encode(rules, prefs.backupRoutes, prefs.alightingTargets)
     }
 
     fun importBackupJson(raw: String) {
@@ -349,20 +469,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 var skipped = 0
                 withContext(Dispatchers.IO) {
                     val existingKeys = graph.dao.all().map { SubscriptionBackupCodec.duplicateKey(it) }.toMutableSet()
-                    decoded.items.forEach { (entity, backups) ->
-                        val key = SubscriptionBackupCodec.duplicateKey(entity)
+                    decoded.items.forEach { entry ->
+                        val key = SubscriptionBackupCodec.duplicateKey(entry.rule)
                         if (key in existingKeys) {
                             skipped++
                             return@forEach
                         }
-                        val err = graph.repository.save(entity)
+                        val err = graph.repository.save(entry.rule)
                         if (err == null) {
                             imported++
                             existingKeys += key
-                            if (backups.isNotEmpty()) {
-                                val assignedId = graph.dao.all()
-                                    .lastOrNull { SubscriptionBackupCodec.duplicateKey(it) == key }?.id
-                                if (assignedId != null) graph.prefs.setBackupRoutes(assignedId, backups)
+                            val assignedId = graph.dao.all()
+                                .lastOrNull { SubscriptionBackupCodec.duplicateKey(it) == key }?.id
+                            if (assignedId != null) {
+                                if (entry.backupRoutes.isNotEmpty()) {
+                                    graph.prefs.setBackupRoutes(assignedId, entry.backupRoutes)
+                                }
+                                if (entry.defaultAlighting != null) {
+                                    graph.prefs.setAlightingTarget(assignedId, entry.defaultAlighting)
+                                }
                             }
                         } else {
                             skipped++
@@ -574,6 +699,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (saving) return
         val value = draft
         val backups = draftBackupRoutes
+        val alightingTarget = draftAlightingTarget
         formError = SubscriptionRules.validate(value, home.value?.rules.orEmpty())
         if (formError != null) return
         saving = true
@@ -584,7 +710,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     withContext(Dispatchers.IO) {
                         val savedId = if (value.id > 0L) value.id
                         else graph.dao.all().maxByOrNull { it.id }?.id
-                        if (savedId != null) graph.prefs.setBackupRoutes(savedId, backups)
+                        if (savedId != null) {
+                            graph.prefs.setBackupRoutes(savedId, backups)
+                            graph.prefs.setAlightingTarget(savedId, alightingTarget)
+                        }
                     }
                     navigate(Page.HOME)
                     notices.trySend("订阅已保存")

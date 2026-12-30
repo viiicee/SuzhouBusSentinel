@@ -19,7 +19,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import com.suzhou.bussentinel.data.AppReleaseInfo
+import com.suzhou.bussentinel.data.AppUpdateChecker
+import java.io.File
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -148,6 +156,7 @@ fun PermissionCheckScreen(
                 }
             }
             BackupRestoreCard(vm)
+            AppUpdateCard(vm)
             Spacer(Modifier.height(8.dp))
         }
     }
@@ -202,6 +211,122 @@ private fun BackupRestoreCard(vm: MainViewModel) {
                 onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
                 modifier = Modifier.weight(1f).heightIn(min = 46.dp),
             ) { Text("导入恢复") }
+        }
+    }
+}
+
+@Composable
+private fun AppUpdateCard(vm: MainViewModel) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val currentVersion = remember { AppUpdateChecker.currentVersionName(context) }
+    var checking by remember { mutableStateOf(false) }
+    var downloading by remember { mutableStateOf(false) }
+    var progress by remember { mutableFloatStateOf(0f) }
+    var release by remember { mutableStateOf<AppReleaseInfo?>(null) }
+    var downloadedApk by remember { mutableStateOf<File?>(null) }
+    var statusText by remember { mutableStateOf("当前版本 v$currentVersion") }
+
+    SurfaceCard {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Heading("应用版本与更新")
+                Hint(statusText, Modifier.padding(top = 2.dp))
+            }
+            OutlinedButton(
+                enabled = !checking && !downloading,
+                onClick = {
+                    checking = true
+                    statusText = "正在检查 GitHub 最新版本…"
+                    scope.launch {
+                        runCatching { AppUpdateChecker.checkLatest() }
+                            .onSuccess { latest ->
+                                release = latest
+                                downloadedApk = null
+                                val hasNew = AppUpdateChecker.compareVersions(currentVersion, latest.versionName) < 0
+                                statusText = if (hasNew) "发现新版本 v${latest.versionName}" else "已是最新版本 (v$currentVersion)"
+                            }
+                            .onFailure {
+                                statusText = "检查更新失败，请检查网络或稍后重试"
+                            }
+                        checking = false
+                    }
+                },
+            ) {
+                Text(if (checking) "检查中…" else "检查更新")
+            }
+        }
+
+        val info = release
+        if (info != null && AppUpdateChecker.compareVersions(currentVersion, info.versionName) < 0) {
+            Spacer(Modifier.height(10.dp))
+            Text(info.title, style = MaterialTheme.typography.titleSmall)
+            if (info.notes.isNotBlank()) {
+                Hint(info.notes.take(280), Modifier.padding(top = 4.dp))
+            }
+            if (downloading) {
+                Spacer(Modifier.height(10.dp))
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Hint("正在下载安装包 ${(progress * 100).toInt()}%…", Modifier.padding(top = 4.dp))
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val readyApk = downloadedApk
+                Button(
+                    enabled = !downloading && (readyApk != null || !info.apkDownloadUrl.isNullOrBlank()),
+                    modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                    onClick = {
+                        if (readyApk != null && readyApk.exists()) {
+                            if (!AppUpdateChecker.canInstallPackages(context)) {
+                                vm.notices.trySend("请先允许本应用安装更新包，返回后再点安装")
+                                AppUpdateChecker.openInstallPermissionSettings(context)
+                            } else if (!AppUpdateChecker.installApk(context, readyApk)) {
+                                vm.notices.trySend("调起系统安装器失败，请尝试浏览器下载")
+                            }
+                        } else {
+                            downloading = true
+                            progress = 0f
+                            scope.launch {
+                                runCatching {
+                                    AppUpdateChecker.downloadApk(context, info) { p -> progress = p }
+                                }.onSuccess { file ->
+                                    downloadedApk = file
+                                    statusText = "安装包已下载完成，准备安装 v${info.versionName}"
+                                    if (!AppUpdateChecker.canInstallPackages(context)) {
+                                        vm.notices.trySend("下载完成，请允许安装未知来源应用后点击安装")
+                                        AppUpdateChecker.openInstallPermissionSettings(context)
+                                    } else {
+                                        AppUpdateChecker.installApk(context, file)
+                                    }
+                                }.onFailure {
+                                    statusText = "下载失败，可点右侧前往浏览器下载"
+                                    vm.notices.trySend("下载更新失败，请检查网络")
+                                }
+                                downloading = false
+                            }
+                        }
+                    },
+                ) {
+                    Text(
+                        when {
+                            downloading -> "下载中…"
+                            readyApk != null -> "立即安装"
+                            else -> "下载并更新"
+                        }
+                    )
+                }
+                OutlinedButton(
+                    modifier = Modifier.heightIn(min = 46.dp),
+                    onClick = {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(info.htmlUrl)))
+                        }
+                    },
+                ) { Text("发布页") }
+            }
         }
     }
 }

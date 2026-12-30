@@ -210,10 +210,15 @@ fun HomeScreen(
                             visible -> "展开胶囊"
                             else -> "召回胶囊"
                         }
+                        val defaultAlighting = prefs.alightingTargets[running.id]
                         CurrentCard(running, row, backupArrivals = backupArrivals,
+                            hasDefaultAlighting = defaultAlighting != null,
                             hasRear = panel != null && prefs.rearEnabled, pillAction = pillAction,
                             onRefresh = { vm.send(BusMonitorService.REFRESH, running.id, row.sessionStartEpochMs) },
                             onMap = { vm.openMap(running.id) },
+                            onBoardAlight = {
+                                if (defaultAlighting != null) vm.boardAndStartDefaultAlighting(running, row, defaultAlighting)
+                            },
                             onPill = {
                                 when {
                                     !prefs.islandEnabled || system -> vm.navigate(Page.ISLAND)
@@ -374,8 +379,9 @@ private fun SubscriptionCard(
 @Composable
 private fun CurrentCard(
     rule: SubscriptionEntity, row: RuntimeSnapshotEntity, backupArrivals: List<BackupRouteArrival>,
-    hasRear: Boolean, pillAction: String,
-    onRefresh: () -> Unit, onMap: () -> Unit, onPill: () -> Unit, onRear: () -> Unit, onStop: () -> Unit
+    hasDefaultAlighting: Boolean, hasRear: Boolean, pillAction: String,
+    onRefresh: () -> Unit, onMap: () -> Unit, onBoardAlight: () -> Unit,
+    onPill: () -> Unit, onRear: () -> Unit, onStop: () -> Unit
 ) {
     val model = BusStateEvaluator.restore(row, rule.walkMinutes)
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -460,6 +466,11 @@ private fun CurrentCard(
                 }
                 if (hasRear) TextButton(onRear, contentPadding = PaddingValues(horizontal = 2.dp)) {
                     Text("背屏", color = Color(0xFFB2D1FF), fontSize = 14.sp)
+                }
+                if (hasDefaultAlighting) {
+                    TextButton(onBoardAlight, contentPadding = PaddingValues(horizontal = 2.dp)) {
+                        Text("守下车", color = Color(0xFF62EDBC), fontSize = 14.sp)
+                    }
                 }
                 TextButton(onStop, contentPadding = PaddingValues(horizontal = 4.dp)) {
                     Icon(Icons.Default.Check, null, Modifier.size(19.dp), Color(0xFF64EDBD))

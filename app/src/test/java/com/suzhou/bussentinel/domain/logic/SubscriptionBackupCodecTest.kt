@@ -7,7 +7,7 @@ import org.junit.Test
 
 class SubscriptionBackupCodecTest {
     @Test
-    fun roundTripsSubscriptionsAndBackupRoutes() {
+    fun roundTripsSubscriptionsBackupRoutesAndDefaultAlighting() {
         val rule = SubscriptionEntity(
             id = 7L,
             name = "89路 · 上班",
@@ -24,26 +24,30 @@ class SubscriptionBackupCodecTest {
             nameFollowsTime = true,
         )
         val backups = mapOf(7L to listOf(BackupRouteRef("000142", "142路", "seg-142", "龙道浜")))
+        val alighting = mapOf(7L to DefaultAlightingTarget("st-12", "苏州中心北", 12, 2))
 
-        val json = SubscriptionBackupCodec.encode(listOf(rule), backups, exportedAtEpochMs = 123456L)
+        val json = SubscriptionBackupCodec.encode(listOf(rule), backups, alighting, exportedAtEpochMs = 123456L)
         val decoded = SubscriptionBackupCodec.decode(json)
 
         assertEquals(1, decoded.items.size)
-        val (restoredRule, restoredBackups) = decoded.items.single()
-        assertEquals(0L, restoredRule.id)
-        assertEquals("89路 · 上班", restoredRule.name)
-        assertEquals("st-1", restoredRule.stationId)
-        assertEquals(ReminderMode.VIBRATE, restoredRule.reminderMode)
-        assertEquals(1, restoredBackups.size)
-        assertEquals("seg-142", restoredBackups.single().segmentId)
-        assertEquals(SubscriptionBackupCodec.duplicateKey(rule), SubscriptionBackupCodec.duplicateKey(restoredRule))
+        val entry = decoded.items.single()
+        assertEquals(0L, entry.rule.id)
+        assertEquals("89路 · 上班", entry.rule.name)
+        assertEquals("st-1", entry.rule.stationId)
+        assertEquals(ReminderMode.VIBRATE, entry.rule.reminderMode)
+        assertEquals(1, entry.backupRoutes.size)
+        assertEquals("seg-142", entry.backupRoutes.single().segmentId)
+        assertEquals(DefaultAlightingTarget("st-12", "苏州中心北", 12, 2), entry.defaultAlighting)
+        assertEquals(SubscriptionBackupCodec.duplicateKey(rule), SubscriptionBackupCodec.duplicateKey(entry.rule))
     }
 
     @Test
-    fun backupRoutesMapRoundTripHandlesBlankAndValidJson() {
+    fun backupAndAlightingMapsRoundTripCleanly() {
         assertTrue(SubscriptionBackupCodec.decodeBackupRoutesMap("").isEmpty())
+        assertTrue(SubscriptionBackupCodec.decodeAlightingMap("").isEmpty())
         val map = mapOf(42L to listOf(BackupRouteRef("r1", "1路", "s1", "火车站")))
-        val encoded = SubscriptionBackupCodec.encodeBackupRoutesMap(map)
-        assertEquals(map, SubscriptionBackupCodec.decodeBackupRoutesMap(encoded))
+        assertEquals(map, SubscriptionBackupCodec.decodeBackupRoutesMap(SubscriptionBackupCodec.encodeBackupRoutesMap(map)))
+        val alightMap = mapOf(42L to DefaultAlightingTarget("st-9", "东门", 9, 1))
+        assertEquals(alightMap, SubscriptionBackupCodec.decodeAlightingMap(SubscriptionBackupCodec.encodeAlightingMap(alightMap)))
     }
 }

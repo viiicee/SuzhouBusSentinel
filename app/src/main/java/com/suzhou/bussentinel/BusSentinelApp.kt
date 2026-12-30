@@ -59,7 +59,7 @@ class AppContainer(private val app: Application) {
     }
     val scheduler by lazy { MonitorScheduler(app, calculator) }
     val notifications = NotificationHelper(app)
-    val directory by lazy { RouteDirectoryCache { api } }
+    val directory by lazy { RouteDirectoryCache({ api }, cacheDir = app.cacheDir) }
     val alighting by lazy { AlightingMonitor(app, scope, { api }, { notifications }) }
     val repository by lazy { MonitorRepository(this) }
 

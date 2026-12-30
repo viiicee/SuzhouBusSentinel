@@ -76,6 +76,7 @@ class FloatingPillController(
     private val title = expandedView.findViewById<TextView>(R.id.expandedTitle)
     private val first = expandedView.findViewById<TextView>(R.id.firstBus)
     private val second = expandedView.findViewById<TextView>(R.id.nextBus)
+    private val backupHint = expandedView.findViewById<TextView>(R.id.backupHint)
     private val leave = expandedView.findViewById<TextView>(R.id.leaveAdvice)
     private val dismiss = expandedView.findViewById<TextView>(R.id.dismissToday)
     private val updated = expandedView.findViewById<TextView>(R.id.lastUpdate)
@@ -94,6 +95,7 @@ class FloatingPillController(
     }
     private var rule: SubscriptionEntity? = null
     private var state: RuntimeSnapshotEntity? = null
+    private var backupSummary: String? = null
     // Service configuration may follow the focused rear activity. Always use display zero.
     private var attached = false
     private var expanded = false
@@ -193,9 +195,10 @@ class FloatingPillController(
     }
 
     fun update(row: RuntimeSnapshotEntity, prefs: UserPrefs, native: Boolean,
-        currentRule: SubscriptionEntity? = null) {
+        currentRule: SubscriptionEntity? = null, backupLine: String? = null) {
         if (currentRule != null && currentRule.id == rule?.id) rule = currentRule
         state = row
+        backupSummary = backupLine
         if (!prefs.islandEnabled) {
             if (islandEnabled || attached) disableIsland()
             return
@@ -370,6 +373,12 @@ class FloatingPillController(
         first.setTextColor(if (retry) 0xFFAAB7CA.toInt() else Color.WHITE)
         second.text = context.getString(R.string.pill_next, model.secondFull)
         second.setTextColor(0xFFDBE6F6.toInt())
+        val backupText = backupSummary?.takeIf { it.isNotBlank() }
+        backupHint.isVisible = backupText != null
+        if (backupText != null) {
+            backupHint.text = backupText
+            backupHint.setTextColor(if (backupText.contains("更快")) 0xFF62EDBC.toInt() else 0xFFCBD5E1.toInt())
+        }
         leave.isVisible = (model.advice.isNotEmpty() && model.pendingDeparture == null) || retry
         leave.text = when {
             retry -> if (loading) "连接失败，正在重试" else "显示上次数据 · ${ageText(row.lastSuccessEpochMs, System.currentTimeMillis())}"
