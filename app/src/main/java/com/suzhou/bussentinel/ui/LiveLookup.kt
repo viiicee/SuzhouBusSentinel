@@ -2,6 +2,7 @@ package com.suzhou.bussentinel.ui
 
 import com.suzhou.bussentinel.data.api.*
 import com.suzhou.bussentinel.data.local.SubscriptionEntity
+import com.suzhou.bussentinel.domain.logic.suggestedName
 import com.suzhou.bussentinel.domain.model.compactRouteName
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
@@ -16,13 +17,36 @@ internal fun busErrorText(error: Exception) = when (error) {
     else -> "获取车况失败，请检查网络后重试"
 }
 
-internal fun SubscriptionEntity.withTarget(station: StationDto, route: RouteDto) = copy(
-    stationId = station.stationId, stationName = station.stationName, stationRoadHint = station.hint,
-    stationLat = station.latitude, stationLng = station.longitude, routeId = route.routeId,
-    routeName = route.label, segmentId = route.segmentId, endStation = route.endStation,
-)
+internal fun SubscriptionEntity.withTarget(station: StationDto, route: RouteDto): SubscriptionEntity {
+    val updated = copy(
+        stationId = station.stationId, stationName = station.stationName, stationRoadHint = station.hint,
+        stationLat = station.latitude, stationLng = station.longitude, routeId = route.routeId,
+        routeName = route.label, segmentId = route.segmentId, endStation = route.endStation,
+    )
+    return if (nameFollowsTime) updated.copy(name = suggestedName(updated)) else updated
+}
 
 internal val RouteDto.boardKey get() = segmentId.ifBlank { "$routeId|$label|$endStation" }
+
+internal fun deduplicateShortcutRules(rules: List<SubscriptionEntity>): List<SubscriptionEntity> =
+    rules.groupBy { rule ->
+        val stationKey = rule.stationId.trim().lowercase().ifBlank { rule.stationName.trim() }
+        val routeKey = rule.segmentId.trim().lowercase()
+            .ifBlank { "${rule.routeId.trim()}|${rule.endStation.trim()}" }
+        "$stationKey|$routeKey"
+    }.values.map { group ->
+        val first = group.first()
+        if (group.size == 1) first
+        else {
+            val names = group.map { it.name.trim() }.filter { it.isNotEmpty() }.distinct()
+            val mergedName = when {
+                names.isEmpty() -> first.name
+                names.size <= 2 -> names.joinToString(" / ")
+                else -> "${names.take(2).joinToString(" / ")} 等${group.size}个订阅"
+            }
+            first.copy(name = mergedName)
+        }
+    }
 
 internal data class LookupState(
     val query: String = "",

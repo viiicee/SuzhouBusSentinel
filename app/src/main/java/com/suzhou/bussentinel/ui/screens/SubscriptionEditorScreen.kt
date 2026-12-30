@@ -2,6 +2,7 @@ package com.suzhou.bussentinel.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -23,9 +24,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.suzhou.bussentinel.domain.logic.quickNameCandidates
 import com.suzhou.bussentinel.domain.logic.suggestedName
 import com.suzhou.bussentinel.domain.logic.withAutomaticName
 import com.suzhou.bussentinel.domain.logic.withMonitoringWindow
+import com.suzhou.bussentinel.domain.logic.withRepeatDays
 import com.suzhou.bussentinel.domain.logic.withTypedName
 import com.suzhou.bussentinel.domain.model.*
 import com.suzhou.bussentinel.ui.MainViewModel
@@ -121,11 +124,33 @@ fun SubscriptionEditorScreen(vm: MainViewModel, islandEnabled: Boolean) {
                     label = { Text("订阅名称") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.medium, isError = draft.name.isBlank(),
                     suffix = { Hint("${draft.name.codePointCount(0, draft.name.length)}/16") })
-                SwitchLine("按开始时间命名", draft.nameFollowsTime, { enabled ->
+                val smartName = suggestedName(draft)
+                val quickChips = remember(draft.routeName, draft.stationName, draft.endStation,
+                    draft.startTimeMinute, draft.repeatDaysBitmask) { quickNameCandidates(draft) }
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    quickChips.forEach { candidate ->
+                        val selected = draft.name == candidate
+                        FilterChip(
+                            selected = selected,
+                            onClick = {
+                                focus.clearFocus()
+                                vm.updateDraft(
+                                    if (candidate == smartName) vm.draft.withAutomaticName(true)
+                                    else vm.draft.withTypedName(candidate)
+                                )
+                            },
+                            label = { Text(candidate, fontSize = 13.sp) }
+                        )
+                    }
+                }
+                SwitchLine("自动命名", draft.nameFollowsTime, { enabled ->
                     focus.clearFocus()
                     vm.updateDraft(vm.draft.withAutomaticName(enabled))
-                }, if (draft.nameFollowsTime) "可直接改名，改后将保留你的名称"
-                   else "开启后将填入「${suggestedName(draft.startTimeMinute)}」")
+                }, if (draft.nameFollowsTime) "随线路与时段自动更新，手动修改后将保留"
+                   else "开启后将填入「$smartName」")
                 HorizontalDivider(Modifier.padding(bottom = 12.dp, top = 6.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -165,7 +190,7 @@ fun SubscriptionEditorScreen(vm: MainViewModel, islandEnabled: Boolean) {
                 Choices(listOf("工作日", "每天", "自定义"),
                     if (custom) 2 else if (draft.repeatDaysBitmask == 31) 0 else 1) {
                     custom = it == 2
-                    if (it != 2) vm.updateDraft(vm.draft.copy(repeatDaysBitmask = if (it == 0) 31 else 127))
+                    if (it != 2) vm.updateDraft(vm.draft.withRepeatDays(if (it == 0) 31 else 127))
                 }
                 Row(Modifier.fillMaxWidth()) {
                     "一二三四五六日".forEachIndexed { i, label ->
@@ -174,7 +199,7 @@ fun SubscriptionEditorScreen(vm: MainViewModel, islandEnabled: Boolean) {
                         Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(CircleShape)
                             .selectable(selected = selected, role = Role.Checkbox) {
                                 custom = true
-                                vm.updateDraft(vm.draft.copy(repeatDaysBitmask = vm.draft.repeatDaysBitmask xor bit))
+                                vm.updateDraft(vm.draft.withRepeatDays(vm.draft.repeatDaysBitmask xor bit))
                             }.semantics { contentDescription = "星期$label" }, Alignment.Center) {
                             Box(Modifier.size(34.dp).background(if (selected) colors.primary else colors.surfaceVariant,
                                 CircleShape), Alignment.Center) {

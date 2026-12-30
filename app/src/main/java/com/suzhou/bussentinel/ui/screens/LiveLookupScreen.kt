@@ -69,6 +69,7 @@ private fun StationResults(
     val focus = LocalFocusManager.current
     val colors = MaterialTheme.colorScheme
     val recent by lookup.recentStations.collectAsStateWithLifecycle()
+    val shortcuts = remember(rules) { deduplicateShortcutRules(rules) }
     val scroll = key(state.searched, state.loading) { rememberLazyListState() }
     LazyColumn(Modifier.fillMaxSize(), state = scroll, contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -100,12 +101,12 @@ private fun StationResults(
                         StationResult(station) { focus.clearFocus(); lookup.select(station) }
                     }
                 }
-                if (rules.isNotEmpty()) item {
+                if (shortcuts.isNotEmpty()) item {
                     Spacer(Modifier.height(12.dp))
                     Heading("从订阅快速查车")
                     Hint("只看车况，当前盯车和提醒照常运行。")
                 }
-                items(rules, key = { it.id }) { rule ->
+                items(shortcuts, key = { it.id }) { rule ->
                     SurfaceCard(onClick = { focus.clearFocus(); lookup.shortcut(rule) }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             BusBadge(rule.shortRoute, Modifier.widthIn(max = 120.dp))

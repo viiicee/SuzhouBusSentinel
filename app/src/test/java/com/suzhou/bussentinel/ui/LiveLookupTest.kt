@@ -223,4 +223,22 @@ class LiveLookupTest {
         assertNull(board.state.value.error)
         assertEquals(listOf("东门", "东门"), api.searches)
     }
+
+    @Test fun deduplicateShortcutRulesMergesSameStationAndSegmentOnly() {
+        val morning = rule.copy(id = 1, name = "工作日上班")
+        val weekend = rule.copy(id = 2, name = "周末出行")
+        val evening = rule.copy(id = 3, name = "加班")
+        val oppositeDir = SubscriptionEntity(id = 4, name = "下班").withTarget(north, reverse)
+        val otherStop = SubscriptionEntity(id = 5, name = "另一站").withTarget(south, first)
+
+        val twoMerged = deduplicateShortcutRules(listOf(morning, weekend, oppositeDir, otherStop))
+        assertEquals(3, twoMerged.size)
+        assertEquals("工作日上班 / 周末出行", twoMerged[0].name)
+        assertEquals(oppositeDir.id, twoMerged[1].id)
+        assertEquals(otherStop.id, twoMerged[2].id)
+
+        val threeMerged = deduplicateShortcutRules(listOf(morning, weekend, evening))
+        assertEquals(1, threeMerged.size)
+        assertEquals("工作日上班 / 周末出行 等3个订阅", threeMerged[0].name)
+    }
 }

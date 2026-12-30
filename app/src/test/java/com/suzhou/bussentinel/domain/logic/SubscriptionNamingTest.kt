@@ -55,4 +55,28 @@ class SubscriptionNamingTest {
         assertEquals("名称需为 1 至 16 个字符", SubscriptionRules.validate(blank, emptyList()))
         assertEquals("上班", blank.withAutomaticName(true).name)
     }
+
+    @Test fun routeAndWeekendAwareSmartNamingAndQuickCandidates() {
+        val base = SubscriptionEntity(routeName = "89", stationName = "星海广场", endStation = "龙道浜②")
+            .withAutomaticName(true)
+        assertEquals("89路 · 上班", base.name)
+        assertEquals("89路 · 下班", base.withMonitoringWindow(18 * 60, 18 * 60 + 40).name)
+        assertEquals("89路 · 午间", base.withMonitoringWindow(12 * 60, 12 * 60 + 30).name)
+
+        // Switching to weekend-only updates the label to weekend naming instead of "上班"
+        val weekend = base.withRepeatDays(0b1100000)
+        assertEquals("89路 · 周末早班", weekend.name)
+        assertEquals("89路 · 周末晚间", weekend.withMonitoringWindow(19 * 60, 19 * 60 + 40).name)
+
+        // Quick candidates include smart name, direction, station+route, and never exceed 16 code points
+        val chips = quickNameCandidates(base)
+        assertTrue(chips.first() == "89路 · 上班")
+        assertTrue(chips.contains("89路往龙道浜②"))
+        assertTrue(chips.contains("星海广场·89路"))
+        assertTrue(chips.all { it.codePointCount(0, it.length) <= 16 })
+
+        // Long route name stays within 16 code points
+        val longRoute = SubscriptionEntity(routeName = "苏州园区高峰定制公交专线1号").withAutomaticName(true)
+        assertTrue(longRoute.name.codePointCount(0, longRoute.name.length) <= 16)
+    }
 }

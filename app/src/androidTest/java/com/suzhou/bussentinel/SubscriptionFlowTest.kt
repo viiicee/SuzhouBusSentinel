@@ -75,9 +75,9 @@ class SubscriptionFlowTest {
         ui.onNodeWithText("下一步 · 配置时间与提醒").assertIsEnabled().performClick()
         awaitText("订阅名称")
         ui.onNode(hasSetTextAction()).assertTextContains("上班")
-        ui.onNodeWithText("按开始时间命名").assertIsOn()
+        ui.onNodeWithText("自动命名").assertIsOn()
         ui.onNode(hasSetTextAction()).performTextReplacement(name)
-        ui.onNodeWithText("按开始时间命名").assertIsOff()
+        ui.onNodeWithText("自动命名").assertIsOff()
         ui.onNodeWithText("自定义").performScrollTo().performClick()
         // Sunday-only rules do not conflict with the example weekday rule used for manual QA.
         for (day in "一二三四五日") {

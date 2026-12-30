@@ -145,7 +145,7 @@ class TaskResumeTest {
         ui.onNodeWithContentDescription("小时").assertIsDisplayed()
         ui.onNodeWithText("取消").performClick()
         ui.onNode(hasSetTextAction()).assertTextContains("下班买菜")
-        ui.onNodeWithText("按开始时间命名").assertIsOff()
+        ui.onNodeWithText("自动命名").assertIsOff()
         assertRendered()
         Log.i("BusAcceptance", "Open time wheel and custom name kept on task return.")
     }

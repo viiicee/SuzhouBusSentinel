@@ -60,7 +60,7 @@ class TimeWheelTest {
 
     private fun nameIs(name: String, automatic: Boolean) {
         ui.onNode(hasSetTextAction()).assertTextContains(name)
-        val toggle = ui.onNodeWithText("按开始时间命名")
+        val toggle = ui.onNodeWithText("自动命名")
         if (automatic) toggle.assertIsOn() else toggle.assertIsOff()
         ui.runOnIdle {
             assertEquals(name, vm.draft.name)
@@ -80,7 +80,7 @@ class TimeWheelTest {
         nameIs("去接孩子", false)
         selectHours(8, 9)
         nameIs("去接孩子", false)
-        ui.onNodeWithText("按开始时间命名").performScrollTo().performClick()
+        ui.onNodeWithText("自动命名").performScrollTo().performClick()
         nameIs("上班", true)
         selectHours(12, 13)
         nameIs("午间出行", true)
