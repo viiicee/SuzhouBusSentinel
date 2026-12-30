@@ -478,66 +478,179 @@ internal class RouteMapRenderer(
     }
 
     private fun createBusArrowDrawable(): Drawable {
-        val size = (38 * density).toInt().coerceAtLeast(36)
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val w = (42 * density).toInt().coerceAtLeast(42)
+        val h = (48 * density).toInt().coerceAtLeast(48)
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val cx = size / 2f
-        val cy = size / 2f
+        val cx = w / 2f
 
-        // Outer white halo for contrast on any map tile.
-        val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            style = Paint.Style.FILL
+        val bodyW = 20f * density
+        val bodyH = 33f * density
+        val bodyLeft = cx - bodyW / 2f
+        val bodyRight = cx + bodyW / 2f
+        val bodyTop = 10.5f * density
+        val bodyBottom = bodyTop + bodyH
+        val cornerR = 5.5f * density
+        val bodyRect = RectF(bodyLeft, bodyTop, bodyRight, bodyBottom)
+
+        // 1. Soft layered drop shadow underneath the bus for 2.5D elevation over the route line.
+        val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+        for (i in 3 downTo 1) {
+            shadowPaint.color = Color.argb(18 * (4 - i), 15, 23, 42)
+            val spread = i * 1.3f * density
+            val shadowRect = RectF(
+                bodyLeft - spread,
+                bodyTop - spread * 0.4f + 1.8f * density,
+                bodyRight + spread,
+                bodyBottom + spread + 1.8f * density
+            )
+            canvas.drawRoundRect(shadowRect, cornerR + spread * 0.6f, cornerR + spread * 0.6f, shadowPaint)
         }
-        canvas.drawCircle(cx, cy + 2f * density, size * 0.34f, haloPaint)
 
-        // Deep blue bus badge circle.
-        val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = BUS_BODY_COLOR
-            style = Paint.Style.FILL
-        }
-        canvas.drawCircle(cx, cy + 2f * density, size * 0.28f, bodyPaint)
-
-        // High-contrast orange heading arrow pointing North (0°).
-        val arrowPath = Path().apply {
+        // 2. Sleek AMap-style directional nose chevron pointing North (0°).
+        val chevron = Path().apply {
             moveTo(cx, 1.5f * density)
-            lineTo(cx + 7.5f * density, cy - 3.5f * density)
-            lineTo(cx, cy - 6.5f * density)
-            lineTo(cx - 7.5f * density, cy - 3.5f * density)
+            lineTo(cx + 5.2f * density, 7.2f * density)
+            lineTo(cx, 5.4f * density)
+            lineTo(cx - 5.2f * density, 7.2f * density)
             close()
         }
-        val arrowBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val whiteStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             style = Paint.Style.STROKE
-            strokeWidth = 2f * density
+            strokeWidth = 2.2f * density
             strokeJoin = Paint.Join.ROUND
         }
-        val arrowFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val chevronFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = BUS_ARROW_COLOR
             style = Paint.Style.FILL
         }
-        canvas.drawPath(arrowPath, arrowBorder)
-        canvas.drawPath(arrowPath, arrowFill)
+        canvas.drawPath(chevron, whiteStroke)
+        canvas.drawPath(chevron, chevronFill)
 
-        // Simple bus front silhouette inside circle.
-        val busRect = RectF(
-            cx - 5.5f * density,
-            cy - 2.5f * density,
-            cx + 5.5f * density,
-            cy + 7.5f * density
-        )
-        val whitePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
+        // 3. Subtle side mirrors near the front windshield.
+        val mirrorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#1D4ED8")
             style = Paint.Style.FILL
         }
-        canvas.drawRoundRect(busRect, 2f * density, 2f * density, whitePaint)
-        val windshield = RectF(
-            busRect.left + 1.4f * density,
-            busRect.top + 1.4f * density,
-            busRect.right - 1.4f * density,
-            busRect.top + 5.2f * density
+        val mirrorTop = bodyTop + 5.8f * density
+        val mirrorBottom = mirrorTop + 3.2f * density
+        val leftMirror = RectF(bodyLeft - 2.3f * density, mirrorTop, bodyLeft + 0.6f * density, mirrorBottom)
+        val rightMirror = RectF(bodyRight - 0.6f * density, mirrorTop, bodyRight + 2.3f * density, mirrorBottom)
+        canvas.drawRoundRect(leftMirror, 1.2f * density, 1.2f * density, whiteStroke)
+        canvas.drawRoundRect(rightMirror, 1.2f * density, 1.2f * density, whiteStroke)
+        canvas.drawRoundRect(leftMirror, 1.2f * density, 1.2f * density, mirrorPaint)
+        canvas.drawRoundRect(rightMirror, 1.2f * density, 1.2f * density, mirrorPaint)
+
+        // 4. Crisp white outer halo + vibrant transit-blue bus chassis.
+        val chassisPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            shader = LinearGradient(
+                bodyLeft, bodyTop, bodyRight, bodyBottom,
+                Color.parseColor("#3B82F6"), Color.parseColor("#1D4ED8"),
+                Shader.TileMode.CLAMP
+            )
+        }
+        val outerHalo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            style = Paint.Style.STROKE
+            strokeWidth = 2.2f * density
+        }
+        canvas.drawRoundRect(bodyRect, cornerR, cornerR, chassisPaint)
+        canvas.drawRoundRect(bodyRect, cornerR, cornerR, outerHalo)
+
+        // 5. Curved dark panoramic front windshield with glass specular highlight.
+        val wsRect = RectF(
+            bodyLeft + 2.2f * density,
+            bodyTop + 2.8f * density,
+            bodyRight - 2.2f * density,
+            bodyTop + 8.8f * density
         )
-        canvas.drawRoundRect(windshield, 1f * density, 1f * density, bodyPaint)
+        val windshieldPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            shader = LinearGradient(
+                wsRect.left, wsRect.top, wsRect.right, wsRect.bottom,
+                Color.parseColor("#0F172A"), Color.parseColor("#1E3A8A"),
+                Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawRoundRect(wsRect, 3.0f * density, 3.0f * density, windshieldPaint)
+
+        val glarePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(95, 255, 255, 255)
+            style = Paint.Style.STROKE
+            strokeWidth = 1.2f * density
+            strokeCap = Paint.Cap.ROUND
+        }
+        canvas.drawLine(
+            wsRect.left + 2.4f * density, wsRect.top + 1.8f * density,
+            wsRect.left + 7.2f * density, wsRect.top + 1.8f * density,
+            glarePaint
+        )
+
+        // 6. Clean pearl-white roof deck with subtle AC unit vents (classic AMap top-down bus detail).
+        val roofRect = RectF(
+            bodyLeft + 2.3f * density,
+            bodyTop + 10.2f * density,
+            bodyRight - 2.3f * density,
+            bodyBottom - 6.2f * density
+        )
+        val roofPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            shader = LinearGradient(
+                roofRect.left, roofRect.top, roofRect.left, roofRect.bottom,
+                Color.WHITE, Color.parseColor("#E8F0FE"),
+                Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawRoundRect(roofRect, 2.8f * density, 2.8f * density, roofPaint)
+
+        val acPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#CBD5E1")
+            style = Paint.Style.FILL
+        }
+        val ac1 = RectF(
+            roofRect.left + 2.6f * density,
+            roofRect.top + 2.6f * density,
+            roofRect.right - 2.6f * density,
+            roofRect.top + 6.4f * density
+        )
+        val ac2 = RectF(
+            roofRect.left + 3.2f * density,
+            roofRect.bottom - 5.8f * density,
+            roofRect.right - 3.2f * density,
+            roofRect.bottom - 2.6f * density
+        )
+        canvas.drawRoundRect(ac1, 1.4f * density, 1.4f * density, acPaint)
+        canvas.drawRoundRect(ac2, 1.2f * density, 1.2f * density, acPaint)
+
+        // 7. Slim dark rear window.
+        val rearWsRect = RectF(
+            bodyLeft + 3.0f * density,
+            bodyBottom - 4.8f * density,
+            bodyRight - 3.0f * density,
+            bodyBottom - 2.1f * density
+        )
+        val rearWsPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#1E293B")
+            style = Paint.Style.FILL
+        }
+        canvas.drawRoundRect(rearWsRect, 1.4f * density, 1.4f * density, rearWsPaint)
+
+        // 8. Front headlights (warm amber) & rear tail lights (subtle red).
+        val headlightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#FDE047")
+            style = Paint.Style.FILL
+        }
+        val tailLightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#F87171")
+            style = Paint.Style.FILL
+        }
+        val lightR = 1.35f * density
+        canvas.drawCircle(bodyLeft + 3.6f * density, bodyTop + 1.6f * density, lightR, headlightPaint)
+        canvas.drawCircle(bodyRight - 3.6f * density, bodyTop + 1.6f * density, lightR, headlightPaint)
+        canvas.drawCircle(bodyLeft + 3.6f * density, bodyBottom - 1.3f * density, 1.1f * density, tailLightPaint)
+        canvas.drawCircle(bodyRight - 3.6f * density, bodyBottom - 1.3f * density, 1.1f * density, tailLightPaint)
 
         return BitmapDrawable(context.resources, bitmap)
     }
@@ -545,7 +658,6 @@ internal class RouteMapRenderer(
     companion object {
         private const val ROUTE_LINE_COLOR = 0xFF2563EB.toInt()
         private const val TARGET_EMERALD_COLOR = 0xFF10B981.toInt()
-        private const val BUS_BODY_COLOR = 0xFF1E3A8A.toInt()
         private const val BUS_ARROW_COLOR = 0xFFF97316.toInt()
         private const val BUS_ANIMATION_MS = 800L
 
