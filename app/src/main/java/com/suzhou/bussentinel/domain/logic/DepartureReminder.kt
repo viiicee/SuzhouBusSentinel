@@ -6,8 +6,10 @@ import com.suzhou.bussentinel.domain.model.BusArrival
 import com.suzhou.bussentinel.domain.model.BusArrivalStatus.*
 import com.suzhou.bussentinel.domain.model.BusViewState
 import com.suzhou.bussentinel.domain.model.departureEnabled
+import java.time.Instant
+import java.time.ZoneId
 
-enum class DepartureTarget { FIRST, SECOND }
+enum class DepartureTarget { FIRST, SECOND, ORIGIN }
 
 data class DepartureDecision(
     val firstSent: Boolean = false,
@@ -23,12 +25,29 @@ data class DepartureDecision(
 object DepartureReminder {
     fun evaluate(
         rule: SubscriptionEntity, history: RuntimeSnapshotEntity, state: BusViewState,
-        now: Long, allowed: Boolean
+        now: Long, allowed: Boolean, startStation: String = ""
     ): DepartureDecision {
         if (!history.isMonitoring || !rule.departureEnabled) return DepartureDecision()
         val old = BusStateEvaluator.restore(history, rule.walkMinutes)
         val first = state.first
         val second = state.second
+        // leaveTime describes the route's origin. Never treat it as an ETA for
+        // another stop. At the origin some routes never publish an approaching bus.
+        if (first.status == WAITING_DEPARTURE || first.status == NOT_STARTED) {
+            val slot = BusStateEvaluator.time(first.leaveTime)
+            if (slot == null || startStation.isBlank() || startStation.trim() != rule.stationName.trim()) {
+                return DepartureDecision()
+            }
+            val same = history.departureNotifiedFirst &&
+                (old.first.status == WAITING_DEPARTURE || old.first.status == NOT_STARTED) &&
+                BusStateEvaluator.time(history.leaveTimeText) == slot
+            val local = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
+            val departure = local.toLocalDate().atTime(slot).atZone(local.zone)
+            val due = departure.minusMinutes(rule.walkMinutes.toLong()).toInstant().toEpochMilli()
+            val fire = allowed && !same && now - due in 0L until 60_000L
+            return DepartureDecision(firstSent = same || fire,
+                target = if (fire) DepartureTarget.ORIGIN else null)
+        }
         val shifted = changed(old.first, first)
         val previousFirst = if (shifted) old.second else old.first
         val newSecond = shifted || changed(old.second, second)

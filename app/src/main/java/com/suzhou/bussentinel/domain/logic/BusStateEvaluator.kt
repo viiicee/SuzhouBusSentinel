@@ -15,7 +15,7 @@ object BusStateEvaluator {
     private val timeFormat = DateTimeFormatter.ofPattern("H:mm[:ss]", Locale.ROOT)
         .withResolverStyle(ResolverStyle.STRICT)
 
-    private fun time(value: String?): LocalTime? =
+    internal fun time(value: String?): LocalTime? =
         value?.trim()?.let { runCatching { LocalTime.parse(it, timeFormat) }.getOrNull() }
 
     fun arrival(

@@ -1,0 +1,8 @@
+12-30 10:45:06:483 new player piid:295 uid/pid:10209/5885 type:android.media.AudioTrack attr:AudioAttributes: usage=USAGE_NOTIFICATION_EVENT content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null session:297
+12-30 10:45:06:483 port updated portId:41 mapped to player piid:295
+12-30 10:45:06:484 player piid:295 event:started
+12-30 10:45:06:486 player piid:295 format update:FormatInfo{isSpatialized=false, channelMask=0x1, sampleRate=24000}
+12-30 10:45:06:494 player piid:295 event:device updated deviceId:2
+12-30 10:45:09:639 player piid:295 event:stopped
+12-30 10:45:09:640 player piid:295 event:stopped
+12-30 10:45:09:640 releasing player piid:295, uid:10209

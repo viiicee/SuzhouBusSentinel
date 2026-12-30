@@ -37,7 +37,7 @@ class DepartureNotificationTest {
             notification(id)?.notification?.extras?.getString(Notification.EXTRA_TITLE)?.contains(title) == true
         }
         // activeNotifications also returns enqueued items. Keep the posted
-        // alert alive through SystemUI dispatch, audio delay and all three pulses.
+        // alert alive through SystemUI dispatch and all four local pulses.
         SystemClock.sleep(3_200)
         return requireNotNull(notification(id)).notification
     }
@@ -48,34 +48,24 @@ class DepartureNotificationTest {
     @Before fun isolated() {
         check(Build.HARDWARE in setOf("ranchu", "goldfish"))
         check(runBlocking { app.dao.runtime()?.isMonitoring != true })
-        check(app.notifications.alertsAllowed())
+        check(app.notifications.cardAllowed())
     }
 
     @After fun cleanup() {
         if (Build.HARDWARE in setOf("ranchu", "goldfish")) {
-            manager.cancel(NotificationHelper.TEST_ID)
+            app.notifications.cancelTest()
             app.notifications.cancelAlert()
         }
     }
 
-    @Test fun systemChannelsHaveIndependentSoundAndVibrationPatterns() {
-        val ids = mutableSetOf<String>()
-        for (mode in ReminderMode.entries) {
-            val id = NotificationHelper.channel(mode)
-            assertTrue(ids.add(id))
+    @Test fun visualCardsAreSilentToAvoidDuplicatingTheDirectAlert() {
+        for (id in listOf(NotificationHelper.ALERT, NotificationHelper.DEPARTURE, NotificationHelper.ONGOING)) {
             val channel = manager.getNotificationChannel(id)
-            assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.importance)
-            assertEquals(mode.vibrate, channel.shouldVibrate())
-            assertEquals(mode.sound, channel.sound != null)
-            if (mode.vibrate) assertArrayEquals(longArrayOf(0, 350, 160, 500, 160, 500), channel.vibrationPattern)
-            val early = manager.getNotificationChannel(NotificationHelper.channel(mode, departure = false))
-            assertEquals(mode.vibrate, early.shouldVibrate())
-            assertEquals(mode.sound, early.sound != null)
-            Log.i("BusAcceptance", "Reminder $mode: sound=${channel.sound != null}, vibrate=${channel.shouldVibrate()}")
+            assertFalse(channel.shouldVibrate())
+            assertNull(channel.sound)
+            if (id != NotificationHelper.ONGOING) assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.importance)
         }
-        val ongoing = manager.getNotificationChannel(NotificationHelper.ONGOING)
-        assertFalse(ongoing.shouldVibrate())
-        assertNull(ongoing.sound)
+        assertNotEquals(NotificationHelper.ALERT, NotificationHelper.DEPARTURE)
     }
 
     @Test fun thresholdAtEightThenDepartureAtFiveUsesAnotherNotificationOnlyOnce() {
@@ -86,7 +76,7 @@ class DepartureNotificationTest {
         assertEquals(DepartureTarget.FIRST, five.departure)
         assertTrue(app.notifications.deliver(rule, five))
         val item = await(NotificationHelper.DEPARTURE_ID, "现在出门")
-        assertEquals(NotificationHelper.channel(ReminderMode.BOTH), item.channelId)
+        assertEquals(NotificationHelper.DEPARTURE, item.channelId)
         assertEquals(Notification.CATEGORY_REMINDER, item.category)
         assertTrue(item.extras.getString(Notification.EXTRA_TEXT)!!.contains("步行 5 分钟"))
         assertEquals("已上车(停)", item.actions.single().title.toString())
@@ -103,7 +93,7 @@ class DepartureNotificationTest {
         assertTrue(both.alert && both.departure != null)
         assertTrue(app.notifications.deliver(vibration, both))
         val departure = await(NotificationHelper.DEPARTURE_ID, "现在出门")
-        assertEquals(NotificationHelper.channel(ReminderMode.VIBRATE), departure.channelId)
+        assertEquals(NotificationHelper.DEPARTURE, departure.channelId)
         assertNull(notification(NotificationHelper.ALERT_ID))
         app.notifications.cancelAlert()
         ui.waitUntil(5_000) { notification(NotificationHelper.DEPARTURE_ID) == null }
@@ -112,7 +102,7 @@ class DepartureNotificationTest {
         assertEquals(DepartureTarget.SECOND, next.departure)
         assertTrue(app.notifications.deliver(ringing, next))
         val item = await(NotificationHelper.DEPARTURE_ID, "现在出门")
-        assertEquals(NotificationHelper.channel(ReminderMode.RING), item.channelId)
+        assertEquals(NotificationHelper.DEPARTURE, item.channelId)
         assertTrue(item.extras.getString(Notification.EXTRA_TEXT)!!.contains("下一班约 5 分钟到"))
         assertNull(notification(NotificationHelper.ALERT_ID))
         Log.i("BusAcceptance", "Simultaneous triggers coalesced. Next bus identified correctly.")
@@ -133,12 +123,12 @@ class DepartureNotificationTest {
             ui.onNodeWithText("仅振动").performScrollTo().performClick()
             ui.onNodeWithText("试一下").performScrollTo().performClick()
             val test = await(NotificationHelper.TEST_ID, "出门提醒测试 · 仅振动")
-            assertEquals(NotificationHelper.channel(ReminderMode.VIBRATE), test.channelId)
+            assertEquals(NotificationHelper.DEPARTURE, test.channelId)
             assertEquals(6_000L, test.timeoutAfter)
             assertTrue(test.actions.isNullOrEmpty())
             assertFalse(runBlocking { graph.dao.runtime()?.isMonitoring == true })
             assertEquals(ReminderMode.BOTH, runBlocking { graph.dao.get(id)!!.reminderMode })
-            manager.cancel(NotificationHelper.TEST_ID)
+            app.notifications.cancelTest()
             ui.onNodeWithText("保存").performClick()
             ui.waitUntil(8_000) { runBlocking { graph.dao.get(id)?.reminderMode == ReminderMode.VIBRATE } }
             assertEquals("OFF", runBlocking { graph.dao.get(id)!!.alertType })

@@ -1,0 +1,1 @@
+12-30 10:45:05.531   576  3647 W ActivityManager: startForegroundService() not allowed due to mAllowStartForeground false: service com.suzhou.bussentinel/.service.BusMonitorService

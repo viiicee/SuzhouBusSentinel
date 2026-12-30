@@ -5,11 +5,13 @@ import android.content.Context
 import android.util.Log
 import androidx.glance.appwidget.updateAll
 import androidx.room.Room
+import androidx.work.Configuration
 import com.suzhou.bussentinel.data.MonitorRepository
 import com.suzhou.bussentinel.data.api.*
 import com.suzhou.bussentinel.data.local.*
 import com.suzhou.bussentinel.domain.logic.NextAlarmCalculator
-import com.suzhou.bussentinel.scheduler.AlarmScheduler
+import com.suzhou.bussentinel.scheduler.MonitorScheduler
+import com.suzhou.bussentinel.service.MonitorLoop
 import com.suzhou.bussentinel.service.NotificationHelper
 import com.suzhou.bussentinel.widget.BusGlanceWidget
 import java.security.cert.CertificateFactory
@@ -20,7 +22,12 @@ import kotlinx.coroutines.sync.withLock
 
 val Context.graph get() = (applicationContext as BusSentinelApp).container
 
-class BusSentinelApp : Application() {
+class BusSentinelApp : Application(), Configuration.Provider {
+    // Glance uses WorkManager. Keep its scheduler IDs below the monitor slots.
+    override val workManagerConfiguration: Configuration by lazy {
+        Configuration.Builder().setJobSchedulerJobIdRange(0, 0x4fff_ffff).build()
+    }
+
     val container by lazy { AppContainer(this) }
     override fun onCreate() {
         super.onCreate()
@@ -48,12 +55,13 @@ class AppContainer(private val app: Application) {
         }
         NextAlarmCalculator(calendar)
     }
-    val alarms by lazy { AlarmScheduler(app, calculator) }
+    val scheduler by lazy { MonitorScheduler(app, calculator) }
     val notifications = NotificationHelper(app)
     val repository by lazy { MonitorRepository(this) }
 
-    // A Room snapshot may survive a process exit. This marker only lives with the service.
-    @Volatile internal var runningMonitorToken: Long? = null
+    // A Room snapshot can outlive the process. This owner cannot.
+    @Volatile internal var activeLoop: MonitorLoop? = null
+    internal val runningMonitorToken get() = activeLoop?.session?.token
     private val widgetLock = Mutex()
 
     suspend fun updateWidgets() {

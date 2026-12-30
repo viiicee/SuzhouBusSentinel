@@ -266,7 +266,7 @@ private fun SubscriptionCard(
             Hint("$whenToAlert · ${rule.reminderMode.label}", Modifier.padding(start = 26.dp, top = 4.dp))
         }
         if (!active && rule.isEnabled && (snoozed || next != null)) {
-            Hint((if (snoozed) "今日已关闭$separator" else "") + if (next != null) "下次盯车 $next" else "",
+            Hint(listOfNotNull("今日已关闭".takeIf { snoozed }, next?.let { "下次盯车 $it" }).joinToString(separator),
                 Modifier.padding(top = 10.dp))
         }
         HorizontalDivider(Modifier.padding(top = 14.dp, bottom = 6.dp), color = colors.outlineVariant)

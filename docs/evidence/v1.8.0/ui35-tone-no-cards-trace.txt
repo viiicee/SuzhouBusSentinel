@@ -1,0 +1,5 @@
+12-30 11:11:30.132  4829  4843 I BusAcceptance: Local 8 and 5 min audio, preview exclusion, duplicate suppression and end verified. Cards=false
+12-30 11:11:32.145  4829  4843 I BusAcceptance: Direct VIBRATE. Playback=false, motor request=true, cards=false
+12-30 11:11:32.266  4829  4843 I BusAcceptance: Direct RING. Playback=true, motor request=false, cards=false
+12-30 11:11:32.333  4829  4843 I BusAcceptance: Direct BOTH. Playback=true, motor request=true, cards=false
+12-30 11:11:40.557  4829  4843 I BusAcceptance: Background departure audio verified after task removal. FGS active, no overlay, cards=false

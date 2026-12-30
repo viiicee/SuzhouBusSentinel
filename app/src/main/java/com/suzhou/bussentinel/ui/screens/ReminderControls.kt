@@ -1,15 +1,8 @@
 package com.suzhou.bussentinel.ui.screens
 
-import android.Manifest
-import android.app.NotificationManager
-import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.media.AudioManager
-import android.os.Build
 import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,71 +13,36 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.suzhou.bussentinel.data.local.SubscriptionEntity
+import com.suzhou.bussentinel.domain.logic.CommuteChime
 import com.suzhou.bussentinel.domain.model.ReminderMode
 import com.suzhou.bussentinel.domain.model.departureEnabled
 import com.suzhou.bussentinel.graph
-import com.suzhou.bussentinel.service.NotificationHelper
+import com.suzhou.bussentinel.service.SignalReport
 import kotlinx.coroutines.delay
-
-private fun openReminderChannel(context: Context, id: String) {
-    if (NotificationManagerCompat.from(context).areNotificationsEnabled()) {
-        val settings = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-            .putExtra(Settings.EXTRA_CHANNEL_ID, id)
-        if (runCatching { context.startActivity(settings) }.isSuccess) return
-    }
-    openPermission(context, PermissionKind.NOTIFICATION)
-}
-
-private fun reminderWarning(context: Context, mode: ReminderMode, id: String): String? {
-    val notifications = context.getSystemService(NotificationManager::class.java)
-    val audio = context.getSystemService(AudioManager::class.java)
-    val channel = notifications.getNotificationChannel(id)
-    return when {
-        !NotificationManagerCompat.from(context).areNotificationsEnabled() -> "请先允许应用发送通知。"
-        channel == null || channel.importance == NotificationManager.IMPORTANCE_NONE -> "系统已关闭此类通知，请在设置中开启。"
-        channel.importance < NotificationManager.IMPORTANCE_DEFAULT -> "此类通知已设为静默，请检查系统通知设置。"
-        mode.vibrate && !channel.shouldVibrate() -> "系统已关闭此类通知的振动，请在设置中开启。"
-        mode.sound && channel.sound == null -> "系统已关闭此类通知的提示音，请在设置中选择铃声。"
-        !mode.sound && channel.sound != null -> "此类通知在系统中已设置铃声，可能仍会响铃。"
-        !mode.vibrate && channel.shouldVibrate() -> "此类通知在系统中开启了振动，可能仍会振动。"
-        notifications.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL ->
-            "勿扰模式可能阻止提示音或振动。"
-        audio.ringerMode == AudioManager.RINGER_MODE_SILENT -> "手机处于静音模式，可能不会响铃或振动。"
-        mode.sound && (audio.ringerMode == AudioManager.RINGER_MODE_VIBRATE ||
-            audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0) -> "请检查手机的响铃模式和通知音量。"
-        else -> null
-    }
-}
 
 @Composable
 internal fun ReminderControls(rule: SubscriptionEntity, select: (ReminderMode) -> Unit) {
     val context = LocalContext.current
+    val reminders = context.graph.notifications
     val mode = rule.reminderMode
     val departure = rule.departureEnabled
-    val channel = NotificationHelper.channel(mode, departure)
-    var warning by remember(channel) { mutableStateOf(reminderWarning(context, mode, channel)) }
-    var message by remember(channel) { mutableStateOf<String?>(null) }
-    var testing by remember { mutableStateOf(false) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { warning = reminderWarning(context, mode, channel) }
+    var warning by remember(mode) { mutableStateOf(reminders.reminderWarning(mode)) }
+    var cardAllowed by remember(departure) { mutableStateOf(reminders.cardAllowed(departure)) }
+    var result by remember(mode, departure) { mutableStateOf<SignalReport?>(null) }
+    var testing by remember(mode, departure) { mutableStateOf(false) }
 
-    fun test() {
-        warning = reminderWarning(context, mode, channel)
-        val sent = context.graph.notifications.testReminder(mode, departure)
-        message = if (sent) "测试通知已发送，实际效果受手机设置影响。" else "无法发送测试通知，请检查系统通知设置。"
-        testing = sent
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (!testing) result = null
+        warning = reminders.reminderWarning(mode)
+        cardAllowed = reminders.cardAllowed(departure)
     }
-    val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
-        if (allowed) test() else warning = "未获得通知权限，请在系统通知设置中开启。"
-    }
+    DisposableEffect(mode, departure) { onDispose { reminders.cancelTest() } }
     LaunchedEffect(testing) {
         if (testing) {
-            delay(3_000)
+            delay(CommuteChime.DURATION_MS.toLong())
             testing = false
         }
     }
@@ -93,22 +51,43 @@ internal fun ReminderControls(rule: SubscriptionEntity, select: (ReminderMode) -
     Choices(ReminderMode.entries.map { it.label }, mode.ordinal) { select(ReminderMode.entries[it]) }
     Spacer(Modifier.height(8.dp))
     Hint(when {
-        departure && rule.alertType != "OFF" -> "出门和到站提醒都用此方式。两项同时触发只提醒一次。"
-        departure -> "出门时提醒一次，实时盯车卡片保持静音。"
-        else -> "到站时提醒一次，实时盯车卡片保持静音。"
+        departure && rule.alertType != "OFF" -> "出门和到站共用此设置，同时触发只提醒一次。"
+        departure -> "到出门时间时提醒一次。"
+        else -> "达到到站条件时提醒一次。"
     })
+    Hint(if (mode.sound) "提示音跟随铃声和通知音量。静音、振动或勿扰模式下不响铃。"
+        else "由手机直接振动四次，请保持系统振动开启。", Modifier.padding(top = 5.dp))
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween) {
-        TextButton(onClick = { openReminderChannel(context, channel) },
-            contentPadding = PaddingValues(horizontal = 2.dp)) { Text("系统通知设置") }
+        TextButton(onClick = {
+            runCatching { context.startActivity(Intent(Settings.ACTION_SOUND_SETTINGS)) }.onFailure {
+                Toast.makeText(context, "请打开系统设置中的声音与振动", Toast.LENGTH_SHORT).show()
+            }
+        }, contentPadding = PaddingValues(horizontal = 2.dp)) { Text("声音与振动设置") }
         OutlinedButton(onClick = {
-            if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context,
-                    Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                request.launch(Manifest.permission.POST_NOTIFICATIONS)
-            } else test()
-        }, enabled = !testing) { Text(if (testing) "已发送" else "试一下") }
+            if (testing) {
+                reminders.cancelTest()
+                result = null
+                testing = false
+            } else {
+                warning = reminders.reminderWarning(mode)
+                val attempt = reminders.testReminder(mode, departure)
+                result = attempt
+                testing = attempt.started
+            }
+        }) { Text(if (testing) "停止测试" else "试一下") }
     }
-    val feedback = warning ?: message
+    val issue = result?.issue ?: warning
+    val feedback = when {
+        issue != null -> issue
+        testing -> "正在测试${mode.label}，不会启动盯车。"
+        result != null -> "测试结束。点右上角「保存」应用此设置。"
+        else -> null
+    }
     if (feedback != null) Hint(feedback, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        if (warning == null) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error)
+        if (issue == null) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error)
+    if (!cardAllowed) {
+        Hint("通知卡片未开启，仍可按上面的选择测试和提醒。")
+        TextButton({ openPermission(context, PermissionKind.NOTIFICATION) }) { Text("系统通知设置") }
+    }
 }

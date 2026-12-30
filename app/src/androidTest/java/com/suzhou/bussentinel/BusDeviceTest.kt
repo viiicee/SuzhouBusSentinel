@@ -13,6 +13,9 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 import com.suzhou.bussentinel.data.api.BusJson
+import com.suzhou.bussentinel.data.api.RouteDto
+import com.suzhou.bussentinel.domain.logic.Polling
+import com.suzhou.bussentinel.domain.logic.DepartureTarget
 import com.suzhou.bussentinel.data.local.*
 import com.suzhou.bussentinel.domain.model.hhmm
 import com.suzhou.bussentinel.overlay.FloatingPillController
@@ -105,8 +108,8 @@ class BusDeviceTest {
         assertNull(silent.sound)
         assertFalse(silent.shouldVibrate())
         assertEquals(NotificationManager.IMPORTANCE_HIGH, alert.importance)
-        assertNotNull(alert.sound)
-        assertTrue(alert.shouldVibrate())
+        assertNull(alert.sound)
+        assertFalse(alert.shouldVibrate())
     }
 
     @Test fun temporaryModeExpiresInThirtyMinutesAndStaleStopCannotCloseReplacement() = runBlocking<Unit> {
@@ -136,6 +139,50 @@ class BusDeviceTest {
             app.repository.delete(id)
             app.dao.write(original ?: RuntimeSnapshotEntity())
             app.prefs.hideUntil(preferences.hiddenUntil)
+            app.updateWidgets()
+        }
+    }
+
+    @Test fun openingDuringDelayedWindowStartsOnlyEligibleRuleAndPreservesItsDeadline() = runBlocking<Unit> {
+        check(Build.HARDWARE in setOf("ranchu", "goldfish"))
+        val prefs = app.prefs.data.first()
+        val original = app.dao.runtime()
+        check(original?.isMonitoring != true && prefs.foregroundEnabled)
+        val now = ZonedDateTime.now()
+        val minute = now.hour * 60 + now.minute
+        check(minute < 1438)
+        val rule = SubscriptionEntity(name = "延迟补查", stationId = "sample", stationName = "测试",
+            routeId = "2", routeName = "2路", segmentId = "2-0", repeatDaysBitmask = 127,
+            skipCnHolidays = false, startTimeMinute = (minute - 1).coerceAtLeast(0),
+            endTimeMinute = minOf(minute + 10, 1439), alertType = "OFF")
+        // No job is queued for this insertion, exactly as after an OS force-stop.
+        val id = app.dao.upsert(rule)
+        fun jobs() = context.getSystemService(android.app.job.JobScheduler::class.java).allPendingJobs
+            .filter { it.service.className == com.suzhou.bussentinel.scheduler.MonitorJobService::class.java.name }
+        try {
+            val resumed = requireNotNull(app.repository.resumeOnOpen())
+            assertEquals(id, resumed.rule.id)
+            assertFalse(resumed.snapshot.isTemporaryMode)
+            assertEquals(app.calculator.activeEnd(resumed.rule, now), resumed.snapshot.monitorEndEpochMs)
+            assertEquals(resumed.token, app.repository.resumeOnOpen()?.token)
+            app.repository.rescheduleAll(clockChanged = true)
+            assertEquals(resumed.token, app.repository.restore()?.token)
+            assertEquals(3, jobs().size)
+            app.repository.setForegroundEnabled(false)
+            assertNull(app.repository.resumeOnOpen())
+            assertTrue(jobs().isEmpty())
+            app.repository.setForegroundEnabled(true)
+            val restarted = requireNotNull(app.repository.resumeOnOpen())
+            assertEquals(resumed.snapshot.monitorEndEpochMs, restarted.snapshot.monitorEndEpochMs)
+            app.repository.finish(id, restarted.token, today = true)
+            assertNull(app.repository.resumeOnOpen())
+            assertFalse(app.repository.onScheduledStart(id))
+            assertEquals(1, jobs().size)
+        } finally {
+            app.repository.delete(id)
+            app.repository.setForegroundEnabled(true)
+            app.prefs.hideUntil(prefs.hiddenUntil)
+            app.dao.write(original ?: RuntimeSnapshotEntity())
             app.updateWidgets()
         }
     }
@@ -280,8 +327,17 @@ class LiveCommuteTest {
                 while (card()?.extras?.getCharSequence(android.app.Notification.EXTRA_TITLE)
                         ?.startsWith("上班车况 · ") != true) delay(100)
             }
+            // Android 10 can defer destruction of the main activity while
+            // another display holds focus. Bring the launcher to display 0
+            // first, as when entering the task switcher from the home screen.
+            if (Build.VERSION.SDK_INT == 29) {
+                device.executeShellCommand("input -d 0 keyevent KEYCODE_HOME")
+                withTimeout(15_000) {
+                    while (scenario.state == androidx.lifecycle.Lifecycle.State.RESUMED) delay(100)
+                }
+            }
             scenario.onActivity { it.finishAndRemoveTask() }
-            withTimeout(10_000) {
+            withTimeout(20_000) {
                 while (scenario.state != androidx.lifecycle.Lifecycle.State.DESTROYED) delay(100)
             }
             val removed = System.currentTimeMillis()
@@ -320,8 +376,8 @@ class LiveCommuteTest {
         }
     }
 
-    @Test fun interruptedServiceRecoversByAlarmWithoutExtendingOrReactivatingAfterPause() = runBlocking<Unit> {
-        check(Build.HARDWARE in setOf("ranchu", "goldfish") && app.alarms.exactAllowed())
+    @Test fun interruptedServiceRecoversByJobWithoutExtendingOrReactivatingAfterPause() = runBlocking<Unit> {
+        check(Build.HARDWARE in setOf("ranchu", "goldfish"))
         val original = app.dao.runtime()
         val prefs = app.prefs.data.first()
         check(original?.isMonitoring != true && prefs.foregroundEnabled)
@@ -340,14 +396,14 @@ class LiveCommuteTest {
             assertEquals(token, app.runningMonitorToken)
             device.pressHome()
             // Stop the service alone. This precludes START_STICKY and leaves the real
-            // session alarm as the only way to resume. Never issue a restart in this test.
+            // scheduled job as the only way to resume. Never issue a restart in this test.
             assertTrue(context.stopService(android.content.Intent(context, BusMonitorService::class.java)))
             withTimeout(8_000) { while (app.runningMonitorToken != null || shown()) delay(100) }
             val lost = System.currentTimeMillis()
             assertTrue(app.repository.mayResume(id, token))
             assertFalse(app.repository.mayResume(id, token + 1))
             assertFalse(app.repository.mayResume(id + 1, token))
-            val resumed = withTimeout(95_000) {
+            val resumed = withTimeout(180_000) {
                 app.dao.observeRuntime().filterNotNull().first { it.lastSuccessEpochMs > lost }
             }
             assertEquals(token, app.runningMonitorToken)
@@ -356,12 +412,12 @@ class LiveCommuteTest {
             assertTrue(resumed.isTemporaryMode)
             assertTrue(shown())
             assertEquals(0, FloatingPillController.occupiedTopPx.value)
-            android.util.Log.i("BusAcceptance", "Alarm restored service and live query after ${resumed.lastSuccessEpochMs - lost} ms, no timer reset, island off.")
+            android.util.Log.i("BusAcceptance", "Job restored service and live query after ${resumed.lastSuccessEpochMs - lost} ms, no timer reset, island off.")
             app.repository.setForegroundEnabled(false)
             withTimeout(8_000) { while (app.runningMonitorToken != null || shown()) delay(100) }
             assertNull(app.repository.restore())
             assertFalse(app.repository.mayResume(id, token))
-            assertFalse(app.repository.onAlarm(id))
+            assertFalse(app.repository.onScheduledStart(id))
             assertNull(app.repository.begin(id, temporary = true))
             app.repository.setForegroundEnabled(true)
             assertFalse(app.repository.mayResume(id, token))
@@ -379,18 +435,62 @@ class LiveCommuteTest {
         }
     }
 
-    @Test fun realClockAlarmStartsAndEndsWhenAppIsInBackground() = runBlocking<Unit> {
+    @Test fun directSignalInBackgroundWithNoActivityOrIsland() = runBlocking<Unit> {
+        check(Build.HARDWARE in setOf("ranchu", "goldfish"))
+        val prefs = app.prefs.data.first()
+        val original = app.dao.runtime()
+        check(original?.isMonitoring != true && prefs.foregroundEnabled)
+        val rule = liveRule().copy(name = "后台出门验收", isEnabled = false, alertType = "OFF", departureReminder = false)
+        val id = app.dao.upsert(rule)
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        try {
+            app.prefs.setIslandEnabled(false)
+            assertTrue(BusMonitorService.send(context, BusMonitorService.TEMPORARY, id))
+            val started = withTimeout(30_000) {
+                app.dao.observeRuntime().filterNotNull().first { it.subscriptionId == id && it.lastSuccessEpochMs > 0 }
+            }
+            scenario.onActivity { it.finishAndRemoveTask() }
+            withTimeout(10_000) {
+                while (scenario.state != androidx.lifecycle.Lifecycle.State.DESTROYED) delay(100)
+            }
+            delay(1_000)
+            assertEquals(started.sessionStartEpochMs, app.runningMonitorToken)
+            assertEquals(0, FloatingPillController.occupiedTopPx.value)
+            // Feed a deterministic ETA to the production reminder path. The real
+            // foreground service above runs without any threshold of its own.
+            val knock = rule.copy(id = id, departureReminder = true)
+            val due = Polling.success(started.copy(departureNotifiedFirst = false, departureNotifiedSecond = false),
+                knock, RouteDto(nearbyForecastStation = 2, predictArriveTime = 5), System.currentTimeMillis())
+            assertEquals(DepartureTarget.FIRST, due.departure)
+            assertTrue(withContext(Dispatchers.IO) { app.notifications.deliver(knock, due) })
+            withTimeout(2_300) { while (!device.sentinelTrackRunning()) delay(70) }
+            delay(3_400)
+            assertFalse(device.sentinelTrackRunning())
+            android.util.Log.i("BusAcceptance", "Background departure audio verified after task removal. " +
+                "FGS active, no overlay, cards=${app.notifications.cardAllowed(departure = true)}")
+        } finally {
+            app.repository.delete(id)
+            withTimeout(8_000) { while (app.runningMonitorToken != null) delay(100) }
+            scenario.close()
+            app.prefs.setIslandEnabled(prefs.islandEnabled)
+            app.prefs.hideUntil(prefs.hiddenUntil)
+            app.dao.write(original ?: RuntimeSnapshotEntity())
+            app.updateWidgets()
+        }
+    }
+
+    @Test fun scheduledJobStartsAndEndsWhenAppIsInBackground() = runBlocking<Unit> {
         check(Build.HARDWARE in setOf("ranchu", "goldfish")) { "仅供独立模拟器验证" }
-        check(app.alarms.exactAllowed() && Settings.canDrawOverlays(context) &&
-            app.notifications.alertsAllowed()) { "请在测试模拟器预先授予精确闹钟、通知、悬浮窗权限" }
+        check(Settings.canDrawOverlays(context) &&
+            app.notifications.cardAllowed()) { "请在测试模拟器预先授予通知、悬浮窗权限" }
         check(app.dao.runtime()?.isMonitoring != true) { "请在空闲模拟器上运行" }
         val candidate = liveRule()
         val now = ZonedDateTime.now()
         val start = now.plusSeconds(72).withSecond(0).withNano(0)
         val minute = start.hour * 60 + start.minute
-        check(minute in 1..1438 && start.dayOfMonth == now.dayOfMonth) { "不在跨天边界运行此验收" }
+        check(minute in 1..1437 && start.dayOfMonth == now.dayOfMonth) { "不在跨天边界运行此验收" }
         // Isolate the legacy threshold-deduplication assertion from a later departure event.
-        val scheduled = candidate.copy(startTimeMinute = minute, endTimeMinute = minute + 1, departureReminder = false)
+        val scheduled = candidate.copy(startTimeMinute = minute, endTimeMinute = minute + 2, departureReminder = false)
         val conflicting = app.repository.save(scheduled)
         assertNull(conflicting, conflicting)
         val saved = app.dao.all().first { it.name == scheduled.name && it.createdAtEpochMs == scheduled.createdAtEpochMs }
@@ -398,13 +498,14 @@ class LiveCommuteTest {
             device.pressHome()
             val visibleWidget = device.wait(Until.hasObject(By.descContains("公交到站 · 盯车哨兵")), 3000)
             val due = start.toInstant().toEpochMilli()
-            android.util.Log.i("BusAcceptance", "Scheduled ${hhmm(minute)} until ${hhmm(minute + 1)}")
-            val first = withTimeout(100_000) {
+            android.util.Log.i("BusAcceptance", "Scheduled ${hhmm(minute)} until ${hhmm(minute + 2)}")
+            val first = withTimeout(165_000) {
                 app.dao.observeRuntime().filterNotNull().first { it.isMonitoring && it.subscriptionId == saved.id }
             }
             assertFalse(first.isTemporaryMode)
-            assertEquals(due + 60_000, first.monitorEndEpochMs)
-            assertTrue("Startup exceeded 15 s", first.sessionStartEpochMs in due..(due + 15_000))
+            assertEquals(due + 120_000, first.monitorEndEpochMs)
+            assertTrue("Outside scheduled window", first.sessionStartEpochMs in due until first.monitorEndEpochMs)
+            android.util.Log.i("BusAcceptance", "Job start delay ${first.sessionStartEpochMs - due} ms, original deadline retained.")
             val updated = withTimeout(32_000) {
                 app.dao.observeRuntime().filterNotNull().first { it.isMonitoring && it.lastSuccessEpochMs > 0 }
             }
@@ -430,7 +531,7 @@ class LiveCommuteTest {
                     it.id == NotificationHelper.ALERT_ID
                 }.postTime)
             }
-            withTimeout(80_000) {
+            withTimeout(140_000) {
                 app.dao.observeRuntime().filterNotNull().first { !it.isMonitoring }
             }
             val stopped = System.currentTimeMillis()

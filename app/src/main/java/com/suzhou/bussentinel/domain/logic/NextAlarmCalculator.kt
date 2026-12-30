@@ -7,6 +7,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
+/** Pure calendar arithmetic. The original PRD name is retained for its JVM contract. */
 class NextAlarmCalculator(private val calendar: HolidayCalendar) {
     fun next(
         rule: SubscriptionEntity,

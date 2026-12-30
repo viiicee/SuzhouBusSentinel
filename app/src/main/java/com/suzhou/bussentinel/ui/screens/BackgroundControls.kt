@@ -41,7 +41,7 @@ internal fun BackgroundControls(vm: MainViewModel, prefs: UserPrefs) {
         ) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
                 Text("前台服务", style = MaterialTheme.typography.bodyMedium)
-                Hint(if (enabled) "盯车时保留通知，降低被系统清理的概率。长按可改通知标题。"
+                Hint(if (enabled) "盯车时保留通知。定时启动和恢复可能延迟，长按可改通知标题。"
                     else "自动盯车已暂停。开启后恢复订阅计划，长按可改通知标题。")
             }
             Switch(checked = enabled, onCheckedChange = null)

@@ -21,12 +21,18 @@ class MonitorContinuityTest {
         assertEquals(now + 20_000L, MonitorContinuity.checkAt(row, now, leaving = true))
         assertEquals(now + 60_000L, MonitorContinuity.checkAt(row, now))
         val end = row.monitorEndEpochMs
-        assertNull(MonitorContinuity.checkAt(row, end - 60_000))
+        assertEquals(end - 40_000L, MonitorContinuity.checkAt(row, end - 60_000))
         assertNull(MonitorContinuity.checkAt(row, end - 20_000, leaving = true))
         assertTrue(eligible(time = end - 1))
         assertFalse(eligible(time = end))
         assertFalse(eligible(time = end + 1))
         assertEquals(20 * 60_000L, end - now)
+    }
+
+    @Test fun aShortScheduledWindowStillGetsOneCheckBeforeTheEnd() {
+        val short = row.copy(isTemporaryMode = false, monitorEndEpochMs = now + 50_000L)
+        assertEquals(now + 20_000L, MonitorContinuity.checkAt(short, now))
+        assertNull(MonitorContinuity.checkAt(short, now + 30_000L))
     }
 
     @Test fun bothTemporaryAndScheduledCommutesCanReturnAfterProcessLoss() {

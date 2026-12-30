@@ -33,8 +33,7 @@ import com.suzhou.bussentinel.ui.MainViewModel
 import com.suzhou.bussentinel.ui.Page
 
 enum class PermissionKind(val title: String, val usage: String) {
-    NOTIFICATION("通知权限", "显示锁屏卡片和出门强提醒"),
-    EXACT("精确闹钟", "让订阅在设定时间准时启动"),
+    NOTIFICATION("通知权限", "显示盯车、出门和到站卡片"),
     BATTERY("忽略电池优化", "减少息屏后系统中断盯车"),
     OVERLAY("悬浮窗", "在其他应用上方显示微胶囊")
 }
@@ -44,8 +43,8 @@ fun permissionStatus(context: Context, rules: List<SubscriptionEntity>): Map<Per
     val channels = buildSet {
         add(NotificationHelper.ONGOING)
         for (rule in rules) {
-            if (rule.departureEnabled) add(NotificationHelper.channel(rule.reminderMode))
-            if (rule.alertType != "OFF") add(NotificationHelper.channel(rule.reminderMode, departure = false))
+            if (rule.departureEnabled) add(NotificationHelper.DEPARTURE)
+            if (rule.alertType != "OFF") add(NotificationHelper.ALERT)
         }
     }
     val notifications = NotificationManagerCompat.from(context).areNotificationsEnabled() &&
@@ -56,8 +55,6 @@ fun permissionStatus(context: Context, rules: List<SubscriptionEntity>): Map<Per
         }
     return mapOf(
         PermissionKind.NOTIFICATION to notifications,
-        PermissionKind.EXACT to (Build.VERSION.SDK_INT < 31 ||
-            context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()),
         PermissionKind.BATTERY to context.getSystemService(PowerManager::class.java)
             .isIgnoringBatteryOptimizations(context.packageName),
         PermissionKind.OVERLAY to Settings.canDrawOverlays(context)
@@ -71,8 +68,6 @@ fun openPermission(context: Context, kind: PermissionKind? = null) {
     val target = when (kind) {
         PermissionKind.NOTIFICATION -> Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-        PermissionKind.EXACT -> if (Build.VERSION.SDK_INT >= 31)
-            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, app) else details
         PermissionKind.BATTERY -> Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app)
         PermissionKind.OVERLAY -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, app)
         null -> details
@@ -104,7 +99,7 @@ fun PermissionCheckScreen(
                     Spacer(Modifier.height(6.dp))
                     Hint(if (!prefs.foregroundEnabled) "前台服务已关闭，定时盯车和提醒已暂停。"
                     else if (count == total) "定时盯车和到站提醒所需权限已开启。" else
-                        "开启以下权限，让提醒在通勤时准点送达。", color = colors.onPrimaryContainer)
+                        "请检查以下权限，减少盯车中断。", color = colors.onPrimaryContainer)
                     Spacer(Modifier.height(12.dp))
                     LinearProgressIndicator(progress = { count.toFloat() / total }, modifier = Modifier.fillMaxWidth())
                 }

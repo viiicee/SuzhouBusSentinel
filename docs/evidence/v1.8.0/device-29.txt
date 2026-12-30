@@ -1,0 +1,97 @@
+12-30 11:18:20.780  5338  5359 I TestRunner: run started: 45 tests
+12-30 11:18:27.985  5338  5359 I TestRunner: finished: togglesAreIndependentAndTurningOffNeedsConfirmation(com.suzhou.bussentinel.BackgroundControlsTest)
+12-30 11:18:30.527  5338  5359 I TestRunner: finished: longPressEditsOnlyTitleAndEmptyValueRestoresSubscriptionName(com.suzhou.bussentinel.BackgroundControlsTest)
+12-30 11:18:31.124  5338  5359 I TestRunner: finished: openingDuringDelayedWindowStartsOnlyEligibleRuleAndPreservesItsDeadline(com.suzhou.bussentinel.BusDeviceTest)
+12-30 11:18:31.175  5338  5359 I TestRunner: finished: roomAndPreferencesContracts(com.suzhou.bussentinel.BusDeviceTest)
+12-30 11:18:31.183  5338  5359 I TestRunner: finished: separateNotificationChannels(com.suzhou.bussentinel.BusDeviceTest)
+12-30 11:18:32.072  5338  5359 I BusAcceptance: 32 concurrent rule and runtime updates reached both collectors.
+12-30 11:18:32.077  5338  5359 I TestRunner: finished: ruleAndPredictionFlowsCatchUpAcrossRapidResubscriptions(com.suzhou.bussentinel.BusDeviceTest)
+12-30 11:18:32.084  5338  5359 I TestRunner: finished: packagedCalendarIsReadable(com.suzhou.bussentinel.BusDeviceTest)
+12-30 11:18:32.156  5338  5359 I TestRunner: finished: temporaryModeExpiresInThirtyMinutesAndStaleStopCannotCloseReplacement(com.suzhou.bussentinel.BusDeviceTest)
+12-30 11:18:33.325  5338  5359 I TestRunner: finished: hyperOsExtensionContainsPictureAndTheOriginalStopAction(com.suzhou.bussentinel.CameraOverlayTest)
+12-30 11:18:35.950  5338  5359 I TestRunner: finished: overlayCentersAroundCutoutFollowsAdjustmentsAndReleasesTheInset(com.suzhou.bussentinel.CameraOverlayTest)
+12-30 11:18:42.385  5338  5359 I TestRunner: finished: editorTestsRealModeAndPersistsDepartureOnlyWithoutStartingService(com.suzhou.bussentinel.DepartureNotificationTest)
+12-30 11:18:49.409  5338  5359 I BusAcceptance: 8 min preparation then 5 min departure, duplicate suppressed.
+12-30 11:18:50.340  5338  5359 I TestRunner: finished: thresholdAtEightThenDepartureAtFiveUsesAnotherNotificationOnlyOnce(com.suzhou.bussentinel.DepartureNotificationTest)
+12-30 11:18:51.856  5338  5359 I TestRunner: finished: visualCardsAreSilentToAvoidDuplicatingTheDirectAlert(com.suzhou.bussentinel.DepartureNotificationTest)
+12-30 11:18:58.829  5338  5359 I BusAcceptance: Simultaneous triggers coalesced. Next bus identified correctly.
+12-30 11:18:59.736  5338  5359 I TestRunner: finished: simultaneousHitsPostOnlyOneDepartureAndNextBusIsIdentified(com.suzhou.bussentinel.DepartureNotificationTest)
+12-30 11:19:03.981  5338  5359 I BusAcceptance: Local 8 and 5 min audio, preview exclusion, duplicate suppression and end verified. Cards=true
+12-30 11:19:04.785  5338  5359 I TestRunner: finished: arrivalAndDeparturePlaybackDoesNotRequireCardsAndCannotBeCutOffByAPreview(com.suzhou.bussentinel.DirectReminderSignalTest)
+12-30 11:19:05.314  5338  5359 I BusAcceptance: Device reports hasVibrator=false
+12-30 11:19:05.403  5338  5359 I BusAcceptance: Direct VIBRATE. Playback=false, motor request=false, cards=true
+12-30 11:19:05.477  5338  5359 I BusAcceptance: Direct RING. Playback=true, motor request=false, cards=true
+12-30 11:19:05.541  5338  5359 I BusAcceptance: Direct BOTH. Playback=true, motor request=false, cards=true
+12-30 11:19:05.811  5338  5359 I TestRunner: finished: directPreviewModesAndStopUseTheDevicePlayerAndMotor(com.suzhou.bussentinel.DirectReminderSignalTest)
+12-30 11:19:06.970  5338  5359 I TestRunner: finished: launcherAndRearAreExcludedFromRecentsWhileTheActivityStaysOpen(com.suzhou.bussentinel.IslandControlTest)
+12-30 11:19:09.185  5338  5359 I TestRunner: finished: tenMinuteHideIsReversibleButCloseSurvivesRecallAndNewMonitoring(com.suzhou.bussentinel.IslandControlTest)
+12-30 11:19:10.199  5338  5359 I TestRunner: finished: disabledNotificationOnlyOffersRefreshAndStop(com.suzhou.bussentinel.IslandControlTest)
+12-30 11:19:12.996  5338  5359 I TestRunner: finished: masterSwitchRemovesPreviewAndOverlayRequirementButKeepsPlacement(com.suzhou.bussentinel.IslandControlTest)
+12-30 11:19:15.217  5338  5359 I TestRunner: finished: cameraAndFreePillKeepMissedBusThroughStationStopAndOnlyThenSwitch(com.suzhou.bussentinel.IslandControlTest)
+12-30 11:19:16.224  5338  5359 I TestRunner: finished: realEncryptedRoundTrip(com.suzhou.bussentinel.LiveCommuteTest)
+12-30 11:19:34.007  5338  5359 I BusAcceptance: Main task removed. Later live poll, title, FGS, island, rear and original deadline verified.
+12-30 11:19:34.358  5338  5359 I TestRunner: finished: removingMainTaskKeepsPollingNotificationIslandAndRearUntilBoarding(com.suzhou.bussentinel.LiveCommuteTest)
+12-30 11:19:36.045  5338  5359 I BusAcceptance: Island off: old recall ignored, live refresh OK. Reopened and stopped.
+12-30 11:19:37.064  5338  5359 I TestRunner: finished: closingIslandLeavesServiceAndRefreshRunningAndRejectsOldRecall(com.suzhou.bussentinel.LiveCommuteTest)
+12-30 11:20:59.060  5338  5359 I BusAcceptance: Job restored service and live query after 79878 ms, no timer reset, island off.
+12-30 11:20:59.506  5338  5359 I TestRunner: finished: interruptedServiceRecoversByJobWithoutExtendingOrReactivatingAfterPause(com.suzhou.bussentinel.LiveCommuteTest)
+12-30 11:21:04.693  5338  5359 I BusAcceptance: Scheduled 11:22 until 11:24
+12-30 11:22:05.033  5338  5359 I BusAcceptance: Job start delay 5020 ms, original deadline retained.
+12-30 11:22:06.186  5338  5359 I BusAcceptance: Running: APPROACHING, 2 min
+12-30 11:24:00.114  5338  5359 I BusAcceptance: Stopped automatically. Notifications cleared.
+12-30 11:24:01.628  5338  5359 I TestRunner: finished: scheduledJobStartsAndEndsWhenAppIsInBackground(com.suzhou.bussentinel.LiveCommuteTest)
+12-30 11:24:07.311  5338  5359 I BusAcceptance: Background departure audio verified after task removal. FGS active, no overlay, cards=true
+12-30 11:24:07.359  5338  5359 I TestRunner: finished: directSignalInBackgroundWithNoActivityOrIsland(com.suzhou.bussentinel.LiveCommuteTest)
+12-30 11:24:09.922  5338  5359 I BusAcceptance: Secondary display 3, rear-976x596-left-automatic.png, 28994 lit pixels, camera area clear, time 11:24, 3327 clock pixels
+12-30 11:24:13.802  5338  5359 I BusAcceptance: Rear stayed closed after ordinary dismissal with persistence off
+12-30 11:24:17.427  5338  5359 I BusAcceptance: Rear stayed closed after reconnecting with persistence off and card dismissed
+12-30 11:24:18.581  5338  5359 I BusAcceptance: Secondary display 4, rear-904x572-left-manual.png, 25141 lit pixels, camera area clear, time 11:24, 2831 clock pixels
+12-30 11:24:19.090  5338  5359 I TestRunner: finished: optOutSurvivesDisplayReplacementAndStillAllowsManualRecall(com.suzhou.bussentinel.RearScreenTest)
+12-30 11:24:22.018  5338  5359 I BusAcceptance: Secondary display 5, rear-976x596-left-enabled.png, 28994 lit pixels, camera area clear, time 11:24, 3327 clock pixels
+12-30 11:24:25.665  5338  5359 I BusAcceptance: Rear stayed closed after disabling persistence during recovery
+12-30 11:24:27.814  5338  5359 I BusAcceptance: Secondary display 5, rear-976x596-left-enabled-again.png, 28994 lit pixels, camera area clear, time 11:24, 3327 clock pixels
+12-30 11:24:31.502  5338  5359 I BusAcceptance: Rear stayed closed after disabling rear display
+12-30 11:24:32.724  5338  5359 I BusAcceptance: Secondary display 5, rear-976x596-left-shown-again.png, 28994 lit pixels, camera area clear, time 11:24, 3327 clock pixels
+12-30 11:24:36.365  5338  5359 I BusAcceptance: Rear stayed closed after stopping during recovery
+12-30 11:24:36.942  5338  5359 I TestRunner: finished: persistenceCanBeTurnedOffAndBackOnDuringMonitoring(com.suzhou.bussentinel.RearScreenTest)
+12-30 11:24:39.911  5338  5359 I BusAcceptance: Secondary display 6, rear-976x596-left-before.png, 28994 lit pixels, camera area clear, time 11:24, 3327 clock pixels
+12-30 11:24:42.300  5338  5359 I BusAcceptance: Secondary display 6, rear-976x596-left-return-0.png, 28994 lit pixels, camera area clear, time 11:24, 3327 clock pixels
+12-30 11:24:42.303  5338  5359 I BusAcceptance: Rear return 0 on display 6 in 955 ms, same session and primary task
+12-30 11:24:44.473  5338  5359 I BusAcceptance: Secondary display 6, rear-976x596-left-return-1.png, 28994 lit pixels, camera area clear, time 11:24, 3327 clock pixels
+12-30 11:24:44.476  5338  5359 I BusAcceptance: Rear return 1 on display 6 in 947 ms, same session and primary task
+12-30 11:24:46.588  5338  5359 I BusAcceptance: Secondary display 6, rear-976x596-left-return-2.png, 28994 lit pixels, camera area clear, time 11:24, 3327 clock pixels
+12-30 11:24:46.591  5338  5359 I BusAcceptance: Rear return 2 on display 6 in 995 ms, same session and primary task
+12-30 11:24:48.748  5338  5359 I BusAcceptance: Secondary display 6, rear-976x596-left-return-3.png, 28994 lit pixels, camera area clear, time 11:24, 3327 clock pixels
+12-30 11:24:48.751  5338  5359 I BusAcceptance: Rear return 3 on display 6 in 950 ms, same session and primary task
+12-30 11:24:50.854  5338  5359 I BusAcceptance: Secondary display 6, rear-976x596-left-return-4.png, 28994 lit pixels, camera area clear, time 11:24, 3327 clock pixels
+12-30 11:24:50.859  5338  5359 I BusAcceptance: Rear return 4 on display 6 in 961 ms, same session and primary task
+12-30 11:24:54.486  5338  5359 I BusAcceptance: Rear stayed closed after boarding
+12-30 11:24:55.032  5338  5359 I TestRunner: finished: persistentCardReturnsAfterBackAndTaskRemovalOnTheSameScreen(com.suzhou.bussentinel.RearScreenTest)
+12-30 11:24:57.824  5338  5359 I BusAcceptance: Secondary display 7, rear-976x596-left-expiring.png, 28994 lit pixels, camera area clear, time 11:24, 3327 clock pixels
+12-30 11:25:01.458  5338  5359 I BusAcceptance: Rear stayed closed after session expiry during recovery
+12-30 11:25:02.737  5338  5359 I BusAcceptance: Secondary display 7, rear-976x596-left-demo.png, 28914 lit pixels, camera area clear, time 11:25, 3400 clock pixels
+12-30 11:25:06.360  5338  5359 I BusAcceptance: Rear stayed closed after dismissing the preview
+12-30 11:25:07.195  5338  5359 I TestRunner: finished: expiredSessionAndDismissedPreviewDoNotReturn(com.suzhou.bussentinel.RearScreenTest)
+12-30 11:25:10.073  5338  5359 I BusAcceptance: Secondary display 8, rear-976x596-left.png, 29067 lit pixels, camera area clear, time 11:25, 3400 clock pixels
+12-30 11:26:01.261  5338  5359 I BusAcceptance: Secondary display 8, rear-976x596-left-minute.png, 29081 lit pixels, camera area clear, time 11:26, 3414 clock pixels
+12-30 11:26:02.565  5338  5359 I BusAcceptance: Secondary display 8, rear-976x596-left-controls.png, 80930 lit pixels, camera area clear, time 11:26, 3414 clock pixels
+12-30 11:26:04.282  5338  5359 I BusAcceptance: Secondary display 9, rear-800x480-right.png, 31737 lit pixels, camera area clear, time 11:26, 2353 clock pixels
+12-30 11:26:06.454  5338  5359 I BusAcceptance: Secondary display 10, rear-904x572-left.png, 39545 lit pixels, camera area clear, time 11:26, 2933 clock pixels
+12-30 11:26:07.044  5338  5359 I TestRunner: finished: reconnectsToResizedRearScreenAndRespectsBothCameraPositions(com.suzhou.bussentinel.RearScreenTest)
+12-30 11:26:07.391  5338  5359 I TestRunner: finished: upgradeKeepsRulesSilentOptOutRuntimeAndSnooze(com.suzhou.bussentinel.ReminderMigrationTest)
+12-30 11:26:13.688  5338  5359 I TestRunner: finished: pickDirectionEditRejectOverlapToggleAndDelete(com.suzhou.bussentinel.SubscriptionFlowTest)
+12-30 11:26:19.111  5338  5359 I BusAcceptance: Open time wheel and custom name kept on task return.
+12-30 11:26:19.357  5338  5359 I TestRunner: finished: editingAndOpenTimePickerSurviveBackgroundAndRelaunch(com.suzhou.bussentinel.TaskResumeTest)
+12-30 11:26:33.869  5338  5359 I BusAcceptance: Four warm launches, same single excluded task, full opacity and responsive guide.
+12-30 11:26:34.030  5338  5359 I TestRunner: finished: repeatedLauncherTapsAndOverviewReturnToAnInteractiveScreen(com.suzhou.bussentinel.TaskResumeTest)
+12-30 11:26:39.562  5338  5359 I TestRunner: finished: automaticNameFollowsOnlyConfirmedStartAndTypingTakesPriority(com.suzhou.bussentinel.TimeWheelTest)
+12-30 11:26:41.379  5338  5359 I TestRunner: finished: scrollInBothDirectionsSwitchEndpointAndCancel(com.suzhou.bussentinel.TimeWheelTest)
+12-30 11:26:45.164  5338  5359 I BusAcceptance: Saved automatic and manual names survived time changes and Room reload.
+12-30 11:26:45.859  5338  5359 I TestRunner: finished: savedNamesRememberWhetherTheUserOrTimeChoseThem(com.suzhou.bussentinel.TimeWheelTest)
+12-30 11:26:47.474  5338  5359 I TestRunner: finished: enforcesSameDayAndMaxDurationAndAppliesBothTimesTogether(com.suzhou.bussentinel.TimeWheelTest)
+12-30 11:26:50.045  5338  5359 I TestRunner: finished: rotationKeepsTheMinuteAndTheActiveEndpoint(com.suzhou.bussentinel.TimeWheelTest)
+12-30 11:26:51.418  5338  5359 I TestRunner: finished: interactiveExamplesAndFaqSurvivePermissionRoundTripWithoutStartingMonitoring(com.suzhou.bussentinel.UsageGuideTest)
+12-30 11:26:52.960  5338  5359 I TestRunner: finished: startNewRuleAndReturnWithoutWritingOne(com.suzhou.bussentinel.UsageGuideTest)
+12-30 11:26:54.467  5338  5359 I TestRunner: finished: clockIsVisibleInBothPreviewsAndSettingsReturnToCorrectTab(com.suzhou.bussentinel.UsageGuideTest)
+12-30 11:26:55.907  5338  5359 I TestRunner: finished: persistentSwitchSurvivesNavigationAndRespectsMasterSwitch(com.suzhou.bussentinel.UsageGuideTest)
+12-30 11:26:55.927  5338  5359 I TestRunner: run finished: 45 tests, 0 failed, 0 ignored

@@ -165,7 +165,7 @@ class MainActivity : ComponentActivity() {
         var requested by remember { mutableStateOf(false) }
         val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
             permissions = permissionStatus(this, rules)
-            if (!it) model.notices.trySend("通知未开启，可在系统设置中允许锁屏卡片和强提醒")
+            if (!it) model.notices.trySend("通知卡片未开启，提示音和振动仍可使用")
         }
 
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {

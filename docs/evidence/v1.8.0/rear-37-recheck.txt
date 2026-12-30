@@ -1,0 +1,23 @@
+12-30 11:30:46.672  2285  2303 I BusAcceptance: Rear return 0 on display 6 in 946 ms, same session and primary task
+12-30 11:30:49.254  2285  2303 I BusAcceptance: Rear return 1 on display 6 in 950 ms, same session and primary task
+12-30 11:30:51.814  2285  2303 I BusAcceptance: Rear return 2 on display 6 in 942 ms, same session and primary task
+12-30 11:30:54.337  2285  2303 I BusAcceptance: Rear return 3 on display 6 in 945 ms, same session and primary task
+12-30 11:31:03.165  2285  2303 E TestRunner: failed: persistentCardReturnsAfterBackAndTaskRemovalOnTheSameScreen(com.suzhou.bussentinel.RearScreenTest)
+12-30 11:31:03.166  2285  2303 E TestRunner: kotlinx.coroutines.TimeoutCancellationException: Timed out waiting for 5000 ms
+12-30 11:33:23.031  2285  2303 I TestRunner: run finished: 45 tests, 1 failed, 0 ignored
+12-30 11:35:31.067  3457  3470 I TestRunner: run started: 1 tests
+12-30 11:35:31.068  3457  3470 I TestRunner: started: persistentCardReturnsAfterBackAndTaskRemovalOnTheSameScreen(com.suzhou.bussentinel.RearScreenTest)
+12-30 11:35:35.898  3457  3470 I BusAcceptance: Secondary display 11, rear-976x596-left-before.png, 31094 lit pixels, camera area clear, time 11:35, 3396 clock pixels
+12-30 11:35:38.726  3457  3470 I BusAcceptance: Secondary display 11, rear-976x596-left-return-0.png, 31094 lit pixels, camera area clear, time 11:35, 3396 clock pixels
+12-30 11:35:38.728  3457  3470 I BusAcceptance: Rear return 0 on display 11 in 951 ms, same session and primary task
+12-30 11:35:41.373  3457  3470 I BusAcceptance: Secondary display 11, rear-976x596-left-return-1.png, 31094 lit pixels, camera area clear, time 11:35, 3396 clock pixels
+12-30 11:35:41.386  3457  3470 I BusAcceptance: Rear return 1 on display 11 in 958 ms, same session and primary task
+12-30 11:35:44.165  3457  3470 I BusAcceptance: Secondary display 11, rear-976x596-left-return-2.png, 31094 lit pixels, camera area clear, time 11:35, 3396 clock pixels
+12-30 11:35:44.169  3457  3470 I BusAcceptance: Rear return 2 on display 11 in 952 ms, same session and primary task
+12-30 11:35:46.969  3457  3470 I BusAcceptance: Secondary display 11, rear-976x596-left-return-3.png, 31094 lit pixels, camera area clear, time 11:35, 3396 clock pixels
+12-30 11:35:46.971  3457  3470 I BusAcceptance: Rear return 3 on display 11 in 1002 ms, same session and primary task
+12-30 11:35:49.804  3457  3470 I BusAcceptance: Secondary display 11, rear-976x596-left-return-4.png, 31094 lit pixels, camera area clear, time 11:35, 3396 clock pixels
+12-30 11:35:49.806  3457  3470 I BusAcceptance: Rear return 4 on display 11 in 946 ms, same session and primary task
+12-30 11:35:53.955  3457  3470 I BusAcceptance: Rear stayed closed after boarding
+12-30 11:35:54.823  3457  3470 I TestRunner: finished: persistentCardReturnsAfterBackAndTaskRemovalOnTheSameScreen(com.suzhou.bussentinel.RearScreenTest)
+12-30 11:35:54.826  3457  3470 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored

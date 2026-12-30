@@ -1,0 +1,9 @@
+pid 4340 -> 4580
+{'isMonitoring': 1, 'isTemporaryMode': 1, 'subscriptionId': 44, 'sessionStartEpochMs': 1798600161824, 'monitorEndEpochMs': 1798601961824, 'lastSuccessEpochMs': 1798600163927, 'alertedForCurrentBus': 0, 'departureNotifiedFirst': 0, 'departureNotifiedSecond': 0}
+{'isMonitoring': 1, 'isTemporaryMode': 1, 'subscriptionId': 44, 'sessionStartEpochMs': 1798600161824, 'monitorEndEpochMs': 1798601961824, 'lastSuccessEpochMs': 1798600181273, 'alertedForCurrentBus': 0, 'departureNotifiedFirst': 0, 'departureNotifiedSecond': 0}
+JOB #u0a209/1396834309: 736eecd com.suzhou.bussentinel/.scheduler.MonitorJobService
+Run time: earliest=+20h40m16s96ms, latest=+20h40m21s96ms, original latest=+20h40m21s96ms
+JOB #u0a209/1396834312: ffc04d0 com.suzhou.bussentinel/.scheduler.MonitorJobService
+Run time: earliest=+17s149ms, latest=+22s149ms, original latest=+22s149ms
+JOB #u0a209/1396834316: 76b2ee2 com.suzhou.bussentinel/.scheduler.MonitorJobService
+Run time: earliest=+29m37s927ms, latest=+29m42s927ms, original latest=+29m42s927ms

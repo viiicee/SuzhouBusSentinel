@@ -141,6 +141,7 @@ fun SubscriptionEditorScreen(vm: MainViewModel, islandEnabled: Boolean) {
             }
             SurfaceCard {
                 Heading("自动监控时间窗", Icons.Default.DateRange)
+                Hint("系统可能推迟后台任务。错过整个时段后，这次不再启动。")
                 if (LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale < 330) {
                     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -196,7 +197,7 @@ fun SubscriptionEditorScreen(vm: MainViewModel, islandEnabled: Boolean) {
                 } else {
                     SwitchLine("出门提醒", draft.departureReminder,
                         { vm.updateDraft(vm.draft.copy(departureReminder = it)) },
-                        "预计还有 ${draft.walkMinutes} 分钟到站时提醒你出门。")
+                        "预计还有 ${draft.walkMinutes} 分钟到站时提醒。若在始发站上车，按已公布的发车时间提前提醒。")
                 }
                 HorizontalDivider(Modifier.padding(vertical = 10.dp))
                 Text("到站提醒条件", style = MaterialTheme.typography.bodyMedium)
@@ -259,7 +260,7 @@ fun SubscriptionEditorScreen(vm: MainViewModel, islandEnabled: Boolean) {
     }
     if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false }, modifier = Modifier.privateInOverview(),
         title = { Text("删除「${draft.name}」？") },
-        text = { Text("将停止这条订阅的监控，并取消后续闹钟。") },
+        text = { Text("将停止这条订阅的盯车，并取消后续计划。") },
         confirmButton = { TextButton({ confirmDelete = false; vm.delete() }) { Text("确认删除", color = colors.error) } },
         dismissButton = { TextButton({ confirmDelete = false }) { Text("取消") } })
 }

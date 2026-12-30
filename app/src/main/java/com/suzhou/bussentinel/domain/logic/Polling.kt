@@ -39,7 +39,7 @@ object Polling {
         val decision = if (previous.isMonitoring) AlertDeduplicator.evaluate(
             if (alertsAllowed) rule else rule.copy(alertType = "OFF"), state.first, previous)
             else AlertDecision(false, false)
-        val departure = DepartureReminder.evaluate(rule, previous, state, now, departuresAllowed)
+        val departure = DepartureReminder.evaluate(rule, previous, state, now, departuresAllowed, route.startStation)
         return Result(previous.copy(
             subscriptionId = rule.id,
             bus1Status = state.first.status.name,

@@ -31,7 +31,6 @@ try {
     Invoke-SentinelAdb install -r '.\app\build\outputs\apk\debug\app-debug.apk'
     Invoke-SentinelAdb install -r -t '.\app\build\outputs\apk\androidTest\debug\app-debug-androidTest.apk'
     if ($api -ge 33) { Invoke-SentinelAdb shell pm grant $package android.permission.POST_NOTIFICATIONS }
-    if ($api -ge 31) { Invoke-SentinelAdb shell cmd appops set $package SCHEDULE_EXACT_ALARM allow }
     Invoke-SentinelAdb shell cmd appops set $package SYSTEM_ALERT_WINDOW allow
     Invoke-SentinelAdb shell input keyevent KEYCODE_WAKEUP
     Invoke-SentinelAdb shell wm dismiss-keyguard

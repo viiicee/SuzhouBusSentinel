@@ -68,10 +68,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refreshSchedule() {
         viewModelScope.launch(Dispatchers.IO) {
-            graph.repository.rescheduleAll(recoverWindow = true)
+            val session = graph.repository.resumeOnOpen()
             ticks.value = System.currentTimeMillis()
-            val session = graph.repository.restore() ?: return@launch
-            if (graph.repository.mayResume(session.rule.id, session.token)) {
+            if (session == null) return@launch
+            if (graph.activeLoop?.backgroundJob == true ||
+                graph.repository.mayResume(session.rule.id, session.token)) {
                 send(BusMonitorService.RESUME, session.rule.id, session.token)
             }
         }
@@ -90,6 +91,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             graph.repository.setForegroundEnabled(enabled)
             ticks.value = System.currentTimeMillis()
             if (enabled && startId != null) send(BusMonitorService.TEMPORARY, startId)
+            else if (enabled) refreshSchedule()
         }
     }
 
@@ -222,6 +224,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 if (formError == null) {
                     navigate(Page.HOME)
                     notices.trySend("订阅已保存")
+                    refreshSchedule()
                 }
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { formError = "保存失败，请检查设备存储空间后重试" }
@@ -231,7 +234,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setEnabled(rule: SubscriptionEntity, enabled: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
-            graph.repository.save(rule.copy(isEnabled = enabled))?.let { notices.trySend(it) }
+            val error = graph.repository.save(rule.copy(isEnabled = enabled))
+            if (error != null) notices.trySend(error)
+            else if (enabled) refreshSchedule()
         }
     }
 

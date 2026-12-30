@@ -1,0 +1,44 @@
+SuzhouBusSentinel 1.8.0 (10) · com.suzhou.bussentinel · minSdk 29 · targetSdk 35
+BUILD SUCCESSFUL in 1m 48s
+138 actionable tasks: 138 executed
+testDebugUnitTest passed 86 tests
+testReleaseUnitTest passed 86 tests
+
+SuzhouBusSentinel-1.8.0-debug.apk (31083454 bytes)
+SHA-256  2f8a65a1dd7fb3598b822d59ba94b932d017e42ecd5c1ba49b994f9a5f4a3a1f
+Lint  No issues found.
+  4  BusApiContractTest
+  3  SuzhouBusDecryptorTest
+  5  AlertDeduplicatorTest
+  8  BusStateEvaluatorTest
+  9  DepartureReminderTest
+  5  DirectReminderTest
+  7  NextAlarmCalculatorTest
+  6  PolicyTest
+  5  SubscriptionNamingTest
+  6  MonitorContinuityTest
+ 10  IslandContentTest
+  6  IslandGeometryTest
+  2  RearDisplayPolicyTest
+ 10  RearSessionTest
+
+SuzhouBusSentinel-1.8.0-release.apk (4256457 bytes)
+SHA-256  3964a5f80a93d4dcfbeacefd7beb8a51427104cedab945beea13b480a8f62af9
+Lint  No issues found.
+  4  BusApiContractTest
+  3  SuzhouBusDecryptorTest
+  5  AlertDeduplicatorTest
+  8  BusStateEvaluatorTest
+  9  DepartureReminderTest
+  5  DirectReminderTest
+  7  NextAlarmCalculatorTest
+  6  PolicyTest
+  5  SubscriptionNamingTest
+  6  MonitorContinuityTest
+ 10  IslandContentTest
+  6  IslandGeometryTest
+  2  RearDisplayPolicyTest
+ 10  RearSessionTest
+
+Release signature
+Signer #1 certificate SHA-256 digest: 7443be86c81d6200bff30960f74a905ef0eb24663bdec34e322ac810698ea696

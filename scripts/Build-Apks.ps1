@@ -46,6 +46,9 @@ try {
         if ($badging -match 'android.permission.ACCESS_(FINE|COARSE|BACKGROUND)_LOCATION') {
             throw 'Unexpected location permission.'
         }
+        if ($badging -match 'android\.permission\.(SCHEDULE_EXACT_ALARM|USE_EXACT_ALARM)|com\.android\.alarm\.permission\.SET_ALARM') {
+            throw 'Unexpected alarm permission. Monitoring uses JobScheduler.'
+        }
         if ($flavor -eq 'release') {
             if ($badging -match 'application-debuggable') { throw 'Release must not be debuggable.' }
             if ((Get-Item $source).Length -ge 10000000) { throw 'Release exceeded 10 MB.' }
