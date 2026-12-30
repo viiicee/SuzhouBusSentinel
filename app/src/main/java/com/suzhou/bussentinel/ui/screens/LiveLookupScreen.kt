@@ -54,10 +54,182 @@ internal fun LiveLookupScreen(vm: MainViewModel, rules: List<SubscriptionEntity>
             }
         }
         if (station == null) {
-            StationSearchBar(state.query, state.loading, lookup::changeQuery, ::search)
-            StationResults(state, rules, lookup, ::search)
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = state.searchMode == LookupSearchMode.STATION,
+                    onClick = { focus.clearFocus(); lookup.setSearchMode(LookupSearchMode.STATION) },
+                    label = { Text("搜站名") }
+                )
+                FilterChip(
+                    selected = state.searchMode == LookupSearchMode.ROUTE,
+                    onClick = { focus.clearFocus(); lookup.setSearchMode(LookupSearchMode.ROUTE) },
+                    label = { Text("搜线路号") }
+                )
+            }
+            if (state.searchMode == LookupSearchMode.ROUTE) {
+                RouteNumberSearchBar(state.query, state.loading, lookup::changeQuery, ::search)
+                RouteSearchResults(state, lookup, vm, ::search)
+            } else {
+                StationSearchBar(state.query, state.loading, lookup::changeQuery, ::search)
+                StationResults(state, rules, lookup, ::search)
+            }
         } else key(station.stationId) {
             StationBoard(station, state, vm)
+        }
+    }
+}
+
+@Composable
+private fun RouteNumberSearchBar(
+    text: String, searching: Boolean, change: (String) -> Unit, onSearch: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = 3.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = change,
+            modifier = Modifier.weight(1f).submitOnEnter { if (!searching) onSearch() },
+            singleLine = true,
+            label = { Text("公交线路号") },
+            leadingIcon = { Icon(Icons.Default.Search, null) },
+            placeholder = { Text("如 89、快线2、游1") },
+            trailingIcon = if (text.isNotEmpty()) {
+                {
+                    IconButton({ change("") }) {
+                        Icon(Icons.Default.Close, "清空线路")
+                    }
+                }
+            } else null,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { if (!searching) onSearch() }),
+            shape = MaterialTheme.shapes.medium,
+        )
+        Button(
+            onClick = onSearch,
+            enabled = text.isNotBlank() && !searching,
+            shape = MaterialTheme.shapes.medium,
+            modifier = Modifier.heightIn(min = 54.dp).padding(top = 4.dp),
+            contentPadding = PaddingValues(horizontal = 18.dp),
+        ) { Text("搜索") }
+    }
+}
+
+@Composable
+private fun RouteSearchResults(
+    state: LookupState, lookup: LiveLookup, vm: MainViewModel, retry: () -> Unit,
+) {
+    val focus = LocalFocusManager.current
+    val colors = MaterialTheme.colorScheme
+    val selected = state.selectedRouteSummary
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        when {
+            state.loading -> item { Busy(if (selected == null) "正在查询苏州公交线路…" else "正在加载沿线站点…") }
+            state.error != null -> item { LookupError(state.error, false, retry) }
+            selected != null -> {
+                item {
+                    SurfaceCard {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            BusBadge(selected.label, Modifier.widthIn(max = 120.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("往 ${selected.endStation}", style = MaterialTheme.typography.titleSmall)
+                                if (selected.startStation.isNotBlank()) Hint("始发 ${selected.startStation}")
+                            }
+                            TextButton({ vm.openMapForSummary(selected) }) {
+                                Icon(Icons.Default.Place, null, Modifier.size(18.dp))
+                                Text("看地图")
+                            }
+                        }
+                    }
+                }
+                item {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Heading("选择上车站点（共 ${state.routeStations.size} 站）")
+                        Spacer(Modifier.weight(1f))
+                        TextButton(lookup::backToRouteList) { Text("换线路") }
+                    }
+                }
+                items(state.routeStations, key = { "${it.stationId}_${it.stationSort}" }) { stop ->
+                    SurfaceCard(onClick = { focus.clearFocus(); lookup.selectRouteStop(stop, selected) }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = stop.stationSort?.toString() ?: "•",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = colors.primary,
+                                modifier = Modifier.widthIn(min = 28.dp),
+                            )
+                            Column(Modifier.weight(1f)) {
+                                Text(stop.stationName, style = MaterialTheme.typography.titleSmall)
+                                val hint = listOfNotNull(
+                                    stop.roadHint.takeIf { it.isNotBlank() },
+                                    if (stop.tempCancelStop == 1) "临时取消停靠" else null
+                                ).joinToString(" · ")
+                                if (hint.isNotBlank()) Hint(hint)
+                            }
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.outline)
+                        }
+                    }
+                }
+            }
+            !state.searched -> item {
+                SurfaceCard {
+                    Heading("按线路号直查", Icons.Default.Search)
+                    Hint("输入线路号直接看双向路线地图，或按沿线站点查车与订阅。")
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("89", "快线2", "1").forEach { code ->
+                            SuggestionChip({ focus.clearFocus(); lookup.search(code) }, { Text("${code}路") })
+                        }
+                    }
+                }
+            }
+            state.routeMatches.isEmpty() -> item {
+                SurfaceCard {
+                    Heading("没有找到「${state.query}」")
+                    Hint("试试输入纯数字线路号（如 89）或前缀（如 快线2、游1）。")
+                }
+            }
+            else -> {
+                item {
+                    Heading("匹配线路（${state.routeMatches.size} 条方向）")
+                    Hint("点「看地图」直接看实时车辆位置，点卡片选沿线站点。")
+                }
+                items(state.routeMatches, key = { it.segmentId }) { summary ->
+                    SurfaceCard(onClick = { focus.clearFocus(); lookup.chooseRouteSummary(summary) }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            BusBadge(summary.label, Modifier.widthIn(max = 120.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = if (summary.endStation.isBlank()) summary.label else "往 ${summary.endStation}",
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                val sub = listOfNotNull(
+                                    summary.startStation.takeIf { it.isNotBlank() }?.let { "始发 $it" },
+                                    if (!summary.startTime.isNullOrBlank() && !summary.endTime.isNullOrBlank())
+                                        "${summary.startTime}–${summary.endTime}" else null
+                                ).joinToString(" · ")
+                                if (sub.isNotBlank()) Hint(sub)
+                            }
+                            TextButton({ focus.clearFocus(); vm.openMapForSummary(summary) },
+                                contentPadding = PaddingValues(horizontal = 6.dp)) {
+                                Icon(Icons.Default.Place, null, Modifier.size(18.dp))
+                                Text("地图")
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

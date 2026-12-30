@@ -6,7 +6,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.suzhou.bussentinel.data.api.*
 import com.suzhou.bussentinel.data.local.*
+import com.suzhou.bussentinel.domain.logic.AlightingSession
+import com.suzhou.bussentinel.domain.logic.BackupRouteRef
 import com.suzhou.bussentinel.domain.logic.BusStateEvaluator
+import com.suzhou.bussentinel.domain.logic.SubscriptionBackupCodec
 import com.suzhou.bussentinel.domain.logic.SubscriptionRules
 import com.suzhou.bussentinel.domain.logic.withAutomaticName
 import com.suzhou.bussentinel.domain.model.nextText
@@ -41,8 +44,14 @@ data class PickerState(
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val graph = app.graph
-    internal val lookup = LiveLookup(viewModelScope, { graph.api })
-    internal val routeMap = RouteMapController(viewModelScope, { graph.api })
+    internal val lookup = LiveLookup(viewModelScope, { graph.api }, directory = { graph.directory })
+    internal val routeMap = RouteMapController(
+        scope = viewModelScope,
+        api = { graph.api },
+        directory = { graph.directory },
+        backupRoutesProvider = { preferences.value.backupRoutes },
+    )
+    val alightingSession = graph.alighting.session
     private val ticks = MutableStateFlow(0L)
     val home: StateFlow<HomeData?> = combine(graph.dao.observeRules(), graph.dao.observeRuntime(),
         graph.dao.observeSnoozes(), ticks) { rules, row, days, _ ->
@@ -61,6 +70,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private var replacing = false
     private var fromPicker = false
     var draft by mutableStateOf(SubscriptionEntity().withAutomaticName(true))
+        private set
+    var draftBackupRoutes by mutableStateOf<List<BackupRouteRef>>(emptyList())
+        private set
+    var backupCandidates by mutableStateOf<List<RouteDto>>(emptyList())
+        private set
+    var loadingBackupCandidates by mutableStateOf(false)
         private set
     var saving by mutableStateOf(false)
         private set
@@ -131,6 +146,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun create() {
         draft = SubscriptionEntity().withAutomaticName(true)
+        draftBackupRoutes = emptyList()
+        backupCandidates = emptyList()
         fromPicker = true
         replacing = false
         picker = PickerState()
@@ -143,7 +160,194 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         replacing = false
         formError = null
         draft = rule
+        draftBackupRoutes = preferences.value.backupRoutes[rule.id].orEmpty()
+        backupCandidates = emptyList()
         page = Page.EDIT
+    }
+
+    fun loadBackupCandidates() {
+        val current = draft
+        if (current.stationId.isBlank() || loadingBackupCandidates) return
+        loadingBackupCandidates = true
+        viewModelScope.launch {
+            try {
+                val list = withContext(Dispatchers.IO) {
+                    graph.api.routes(current.stationId, current.stationLng, current.stationLat)
+                        .filter {
+                            it.routeName.isNotBlank() && it.routeId.isNotBlank() && it.segmentId.isNotBlank() &&
+                                !it.segmentId.equals(current.segmentId, ignoreCase = true)
+                        }
+                        .distinctBy { it.segmentId }
+                }
+                backupCandidates = list
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                notices.trySend("未能加载同站其他线路，请稍后重试")
+            } finally {
+                loadingBackupCandidates = false
+            }
+        }
+    }
+
+    fun toggleDraftBackupRoute(route: RouteDto) {
+        val exists = draftBackupRoutes.any { it.segmentId.equals(route.segmentId, ignoreCase = true) }
+        draftBackupRoutes = if (exists) {
+            draftBackupRoutes.filterNot { it.segmentId.equals(route.segmentId, ignoreCase = true) }
+        } else {
+            if (draftBackupRoutes.size >= 2) {
+                notices.trySend("最多添加 2 条同站备选线路")
+                return
+            }
+            draftBackupRoutes + BackupRouteRef(route.routeId, route.label, route.segmentId, route.endStation)
+        }
+    }
+
+    fun removeDraftBackupRoute(segmentId: String) {
+        draftBackupRoutes = draftBackupRoutes.filterNot { it.segmentId.equals(segmentId, ignoreCase = true) }
+    }
+
+    fun createReturnSubscription(rule: SubscriptionEntity) {
+        if (rule.routeId.isBlank()) {
+            notices.trySend("当前订阅缺少线路信息")
+            return
+        }
+        viewModelScope.launch {
+            try {
+                val stats = withContext(Dispatchers.IO) { graph.directory.routeStat(rule.routeId) }
+                val opposite = stats.firstOrNull {
+                    it.segmentId.isNotBlank() && !it.segmentId.equals(rule.segmentId, ignoreCase = true)
+                }
+                if (opposite == null) {
+                    notices.trySend("未找到该线路的反方向数据")
+                    return@launch
+                }
+                val returnStop = opposite.stations.firstOrNull {
+                    rule.endStation.isNotBlank() && it.stationName == rule.endStation
+                } ?: opposite.stations.firstOrNull {
+                    rule.stationName.isNotBlank() && it.stationName == rule.stationName
+                } ?: opposite.stations.firstOrNull()
+                if (returnStop == null) {
+                    notices.trySend("反方向暂无站点信息")
+                    return@launch
+                }
+                val morning = rule.startTimeMinute < 12 * 60
+                val startMin = if (morning) 17 * 60 + 30 else 7 * 60 + 50
+                val endMin = if (morning) 18 * 60 + 30 else 8 * 60 + 30
+                val draftReturn = SubscriptionEntity(
+                    id = 0L,
+                    stationId = returnStop.stationId,
+                    stationName = returnStop.stationName,
+                    stationRoadHint = returnStop.roadHint,
+                    stationLat = returnStop.latitude,
+                    stationLng = returnStop.longitude,
+                    routeId = opposite.routeId.ifBlank { rule.routeId },
+                    routeName = rule.routeName,
+                    segmentId = opposite.segmentId,
+                    endStation = opposite.endStation,
+                    startTimeMinute = startMin,
+                    endTimeMinute = endMin,
+                    repeatDaysBitmask = rule.repeatDaysBitmask,
+                    skipCnHolidays = rule.skipCnHolidays,
+                    walkMinutes = rule.walkMinutes,
+                    alertType = rule.alertType,
+                    alertThreshold = rule.alertThreshold,
+                    enableFloatingPill = rule.enableFloatingPill,
+                    isEnabled = true,
+                    departureReminder = rule.departureReminder,
+                    reminderMode = rule.reminderMode,
+                ).withAutomaticName(true)
+                fromPicker = false
+                replacing = false
+                formError = null
+                draft = draftReturn
+                draftBackupRoutes = emptyList()
+                backupCandidates = emptyList()
+                navigate(Page.EDIT)
+                notices.trySend("已生成返程草稿，请核对上车站与时间后保存")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                notices.trySend(busErrorText(e))
+            }
+        }
+    }
+
+    fun startAlighting(session: AlightingSession) {
+        graph.alighting.start(session)
+    }
+
+    fun stopAlighting() {
+        graph.alighting.stop()
+    }
+
+    fun openMapForSummary(summary: RouteSummaryDto) {
+        val existing = home.value?.rules?.firstOrNull {
+            it.segmentId.equals(summary.segmentId, ignoreCase = true)
+        }
+        if (existing != null) {
+            routeMap.open(existing)
+        } else {
+            val preview = SubscriptionEntity(
+                id = 0L,
+                routeId = summary.routeId,
+                routeName = summary.label,
+                segmentId = summary.segmentId,
+                endStation = summary.endStation,
+                stationName = summary.startStation,
+                walkMinutes = 0,
+            )
+            routeMap.open(preview)
+        }
+        navigate(Page.MAP)
+    }
+
+    suspend fun exportBackupJson(): String = withContext(Dispatchers.IO) {
+        val rules = graph.dao.all()
+        val prefs = graph.prefs.data.first()
+        SubscriptionBackupCodec.encode(rules, prefs.backupRoutes)
+    }
+
+    fun importBackupJson(raw: String) {
+        viewModelScope.launch {
+            try {
+                val decoded = withContext(Dispatchers.Default) { SubscriptionBackupCodec.decode(raw) }
+                if (decoded.items.isEmpty()) {
+                    notices.trySend("备份文件中没有有效的订阅规则")
+                    return@launch
+                }
+                var imported = 0
+                var skipped = 0
+                withContext(Dispatchers.IO) {
+                    val existingKeys = graph.dao.all().map { SubscriptionBackupCodec.duplicateKey(it) }.toMutableSet()
+                    decoded.items.forEach { (entity, backups) ->
+                        val key = SubscriptionBackupCodec.duplicateKey(entity)
+                        if (key in existingKeys) {
+                            skipped++
+                            return@forEach
+                        }
+                        val err = graph.repository.save(entity)
+                        if (err == null) {
+                            imported++
+                            existingKeys += key
+                            if (backups.isNotEmpty()) {
+                                val assignedId = graph.dao.all()
+                                    .lastOrNull { SubscriptionBackupCodec.duplicateKey(it) == key }?.id
+                                if (assignedId != null) graph.prefs.setBackupRoutes(assignedId, backups)
+                            }
+                        } else {
+                            skipped++
+                        }
+                    }
+                }
+                refreshSchedule()
+                notices.trySend("已导入 $imported 条订阅" + if (skipped > 0) "（跳过 $skipped 条重复/无效）" else "")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                notices.trySend("导入失败：备份文件格式无法识别")
+            }
+        }
     }
 
     fun changeTarget() {
@@ -278,6 +482,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun save() {
         if (saving) return
         val value = draft
+        val backups = draftBackupRoutes
         formError = SubscriptionRules.validate(value, home.value?.rules.orEmpty())
         if (formError != null) return
         saving = true
@@ -285,6 +490,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 formError = withContext(Dispatchers.IO) { graph.repository.save(value) }
                 if (formError == null) {
+                    withContext(Dispatchers.IO) {
+                        val savedId = if (value.id > 0L) value.id
+                        else graph.dao.all().maxByOrNull { it.id }?.id
+                        if (savedId != null) graph.prefs.setBackupRoutes(savedId, backups)
+                    }
                     navigate(Page.HOME)
                     notices.trySend("订阅已保存")
                     refreshSchedule()

@@ -1,7 +1,9 @@
 package com.suzhou.bussentinel.ui
 
+import com.suzhou.bussentinel.data.RouteDirectoryCache
 import com.suzhou.bussentinel.data.api.*
 import com.suzhou.bussentinel.data.local.SubscriptionEntity
+import com.suzhou.bussentinel.domain.logic.RouteSearchMatcher
 import com.suzhou.bussentinel.domain.logic.suggestedName
 import com.suzhou.bussentinel.domain.model.compactRouteName
 import java.net.SocketTimeoutException
@@ -48,10 +50,16 @@ internal fun deduplicateShortcutRules(rules: List<SubscriptionEntity>): List<Sub
         }
     }
 
+internal enum class LookupSearchMode { STATION, ROUTE }
+
 internal data class LookupState(
     val query: String = "",
+    val searchMode: LookupSearchMode = LookupSearchMode.STATION,
     val searched: Boolean = false,
     val stations: List<StationDto> = emptyList(),
+    val routeMatches: List<RouteSummaryDto> = emptyList(),
+    val selectedRouteSummary: RouteSummaryDto? = null,
+    val routeStations: List<RouteStatStationDto> = emptyList(),
     val station: StationDto? = null,
     val target: SubscriptionEntity? = null,
     val direct: Boolean = false,
@@ -78,6 +86,7 @@ internal class LiveLookup(
     private val scope: CoroutineScope,
     private val api: () -> BusApi,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val directory: (() -> RouteDirectoryCache)? = null,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val current = MutableStateFlow(LookupState())
@@ -106,18 +115,84 @@ internal class LiveLookup(
         }
     }
 
+    fun setSearchMode(mode: LookupSearchMode) {
+        if (current.value.searchMode == mode) return
+        cancel()
+        current.value = LookupState(searchMode = mode)
+    }
+
     fun changeQuery(value: String) {
         if (current.value.query == value) return
         cancel()
-        current.value = LookupState(query = value)
+        current.value = LookupState(query = value, searchMode = current.value.searchMode)
     }
 
     fun search(query: String = current.value.query) {
         val term = query.trim()
         if (term.isBlank()) return
         cancel()
-        current.value = LookupState(query = term, loading = true)
+        current.value = LookupState(query = term, searchMode = current.value.searchMode, loading = true)
         request()
+    }
+
+    fun chooseRouteSummary(summary: RouteSummaryDto) {
+        cancel()
+        current.update {
+            it.copy(
+                selectedRouteSummary = summary,
+                routeStations = emptyList(),
+                loading = true,
+                error = null,
+            )
+        }
+        if (!visible) return
+        work = scope.launch {
+            try {
+                val stats = withContext(io) {
+                    directory?.invoke()?.routeStat(summary.routeId) ?: api().routeStat(summary.routeId)
+                }
+                ensureActive()
+                val matched = BusJson.matchRouteStat(stats, summary.segmentId)
+                val stops = matched?.stations.orEmpty()
+                    .filter { it.stationId.isNotBlank() && it.stationName.isNotBlank() }
+                    .sortedBy { it.stationSort ?: Int.MAX_VALUE }
+                current.update { it.copy(routeStations = stops, loading = false, error = null) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ensureActive()
+                current.update { it.copy(loading = false, error = busErrorText(e)) }
+            }
+        }
+    }
+
+    fun selectRouteStop(stop: RouteStatStationDto, summary: RouteSummaryDto) {
+        val dto = StationDto(
+            stationId = stop.stationId,
+            stationName = stop.stationName,
+            latitude = stop.latitude,
+            longitude = stop.longitude,
+            stationRoad = stop.stationRoad,
+            stationDirect = stop.stationDirect,
+        )
+        val filterRule = SubscriptionEntity(
+            name = summary.label,
+            stationId = stop.stationId,
+            stationName = stop.stationName,
+            stationRoadHint = stop.roadHint,
+            stationLat = stop.latitude,
+            stationLng = stop.longitude,
+            routeId = summary.routeId,
+            routeName = summary.label,
+            segmentId = summary.segmentId,
+            endStation = summary.endStation,
+        )
+        select(dto, rule = filterRule, direct = false)
+    }
+
+    fun backToRouteList() {
+        cancel()
+        current.update { it.copy(selectedRouteSummary = null, routeStations = emptyList(), loading = false, error = null) }
     }
 
     fun shortcut(rule: SubscriptionEntity, direct: Boolean = false) {
@@ -142,9 +217,16 @@ internal class LiveLookup(
 
     fun backToSearch(): Boolean {
         val board = current.value
-        if (board.station == null || board.direct) return false
-        if (board.searched) changeStation() else open()
-        return true
+        if (board.station != null) {
+            if (board.direct) return false
+            if (board.searched) changeStation() else open()
+            return true
+        }
+        if (board.selectedRouteSummary != null) {
+            backToRouteList()
+            return true
+        }
+        return false
     }
 
     fun changeStation() {
@@ -181,9 +263,20 @@ internal class LiveLookup(
                 current.update { it.copy(loading = true) }
                 try {
                     if (station == null) {
-                        val results = withContext(io) { api().search(initial.query) }
-                        ensureActive()
-                        current.update { it.copy(stations = results, searched = true, loading = false, error = null) }
+                        if (initial.searchMode == LookupSearchMode.ROUTE) {
+                            val all = withContext(io) {
+                                directory?.invoke()?.allRoutes() ?: api().allRoutes()
+                            }
+                            ensureActive()
+                            val matched = RouteSearchMatcher.filter(all, initial.query)
+                            current.update {
+                                it.copy(routeMatches = matched, searched = true, loading = false, error = null)
+                            }
+                        } else {
+                            val results = withContext(io) { api().search(initial.query) }
+                            ensureActive()
+                            current.update { it.copy(stations = results, searched = true, loading = false, error = null) }
+                        }
                     } else {
                         val routes = withContext(io) {
                             api().routes(station.stationId, station.longitude, station.latitude)

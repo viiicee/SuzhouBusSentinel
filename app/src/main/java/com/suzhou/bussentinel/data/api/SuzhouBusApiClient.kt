@@ -16,6 +16,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 interface BusApi {
     suspend fun search(name: String): List<StationDto>
     suspend fun routes(stationId: String, lng: Double?, lat: Double?, segmentId: String? = null): List<RouteDto>
+    suspend fun allRoutes(): List<RouteSummaryDto> = emptyList()
     suspend fun routeStat(routeId: String): List<RouteStatDto> = emptyList()
     suspend fun busesBySegment(segmentId: String): List<RealtimeBusDto> = emptyList()
 }
@@ -42,6 +43,9 @@ class SuzhouBusApiClient internal constructor(
             "latitude" to lat?.takeIf { it.isFinite() }?.toString(),
             "segmentId" to segmentId?.takeIf { it.isNotBlank() }
         ), BusJson::routes)
+
+    override suspend fun allRoutes(): List<RouteSummaryDto> =
+        get("Require_AllRouteData", emptyMap(), BusJson::routeSummaries)
 
     override suspend fun routeStat(routeId: String): List<RouteStatDto> {
         val id = routeId.trim()

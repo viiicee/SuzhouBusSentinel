@@ -25,6 +25,7 @@ import org.osmdroid.views.overlay.Polyline
 internal class RouteMapRenderer(
     private val context: Context,
     private val mapView: MapView,
+    private val onStationSelected: (RouteStatStationDto) -> Unit = {},
 ) {
     private val density = context.resources.displayMetrics.density
     private var currentLayer: MapBaseLayer? = null
@@ -59,12 +60,14 @@ internal class RouteMapRenderer(
         lastStat = stat
         lastBuses = state.buses
 
+        val activeStationId = state.activeStationId
+        val activeStationName = state.activeStationName
         val routeKey = if (stat != null) {
-            "${state.baseLayer.name}|${stat.routeId}|${stat.segmentId}|${rule?.stationId}|${stat.stations.size}|${stat.linepath.size}"
+            "${state.baseLayer.name}|${stat.routeId}|${stat.segmentId}|$activeStationId|$activeStationName|${stat.stations.size}|${stat.linepath.size}"
         } else null
 
         if (routeKey != null && routeKey != renderedRouteKey) {
-            rebuildStaticLayers(stat!!, rule, state.baseLayer)
+            rebuildStaticLayers(stat!!, activeStationId, activeStationName, state.previewStation != null, state.baseLayer)
             renderedRouteKey = routeKey
         }
 
@@ -136,7 +139,13 @@ internal class RouteMapRenderer(
         mapView.onDetach()
     }
 
-    private fun rebuildStaticLayers(stat: RouteStatDto, rule: SubscriptionEntity?, layer: MapBaseLayer) {
+    private fun rebuildStaticLayers(
+        stat: RouteStatDto,
+        targetId: String,
+        targetName: String,
+        isPreviewStop: Boolean,
+        layer: MapBaseLayer,
+    ) {
         // Remove old static overlays while keeping bus markers on top.
         routePolyline?.let { mapView.overlays.remove(it) }
         stationMarkers.forEach { mapView.overlays.remove(it) }
@@ -165,8 +174,6 @@ internal class RouteMapRenderer(
             mapView.overlays.add(0, line)
         }
 
-        val targetId = rule?.stationId.orEmpty()
-        val targetName = rule?.stationName.orEmpty()
         var targetStationMarker: Marker? = null
 
         sortedStations.forEach { station ->
@@ -176,14 +183,19 @@ internal class RouteMapRenderer(
 
             val marker = Marker(mapView).apply {
                 position = RouteMapTiles.toMapPoint(station.latitude!!, station.longitude!!, layer)
-                title = buildStationTitle(station, isTarget)
+                title = buildStationTitle(station, isTarget, isPreviewStop)
                 snippet = buildStationSnippet(station)
                 if (isTarget) {
-                    icon = createTargetStationDrawable(station.stationName)
+                    icon = createTargetStationDrawable(station.stationName, isPreviewStop)
                     setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
                 } else {
                     icon = if (station.tempCancelStop == 1) cancelledStopIcon else normalStopIcon
                     setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                }
+                setOnMarkerClickListener { clicked, _ ->
+                    clicked.showInfoWindow()
+                    onStationSelected(station)
+                    true
                 }
             }
             if (isTarget) {
@@ -360,8 +372,12 @@ internal class RouteMapRenderer(
         }
     }
 
-    private fun buildStationTitle(station: RouteStatStationDto, isTarget: Boolean): String =
-        if (isTarget) "上车站 · ${station.stationName}" else station.stationName
+    private fun buildStationTitle(station: RouteStatStationDto, isTarget: Boolean, isPreview: Boolean): String =
+        when {
+            isTarget && isPreview -> "预览站点 · ${station.stationName}"
+            isTarget -> "上车站 · ${station.stationName}"
+            else -> station.stationName
+        }
 
     private fun buildStationSnippet(station: RouteStatStationDto): String {
         val parts = mutableListOf<String>()
@@ -414,8 +430,9 @@ internal class RouteMapRenderer(
         return BitmapDrawable(context.resources, bitmap)
     }
 
-    private fun createTargetStationDrawable(stationName: String): Drawable {
-        val label = "上车站 · ${stationName.take(10)}"
+    private fun createTargetStationDrawable(stationName: String, isPreview: Boolean = false): Drawable {
+        val prefix = if (isPreview) "预览 · " else "上车站 · "
+        val label = "$prefix${stationName.take(10)}"
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             textSize = 12f * density

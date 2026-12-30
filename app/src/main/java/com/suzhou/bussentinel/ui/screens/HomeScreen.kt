@@ -90,6 +90,7 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val home = vm.home.collectAsStateWithLifecycle().value
+    val alighting by vm.alightingSession.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
     val missed = permissions.values.count { !it }
     val row = home?.snapshot
@@ -111,6 +112,37 @@ fun HomeScreen(
                         Spacer(Modifier.width(12.dp))
                         Hint("搜站名，无需订阅", Modifier.weight(1f), colors.onPrimaryContainer)
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), colors.primary)
+                    }
+                }
+            }
+            if (alighting != null) item(key = "alighting") {
+                val active = alighting!!
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (active.alerted) Color(0xFF065F46) else Panel,
+                    contentColor = Color.White,
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 15.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            val status = when {
+                                active.arrived -> "已到站，准备下车！"
+                                active.remainingStations != null -> "距「${active.targetStationName}」还有 ${active.remainingStations} 站"
+                                else -> "正在追踪 ${active.busName} → ${active.targetStationName}"
+                            }
+                            Text("下车守护 · ${active.routeName}", style = MaterialTheme.typography.titleSmall, color = Color(0xFF62EDBC))
+                            Spacer(Modifier.height(3.dp))
+                            Text(status, style = MaterialTheme.typography.bodyMedium)
+                            active.lastStationName?.let {
+                                Text("${active.busName} · 最近经过 $it", style = MaterialTheme.typography.bodySmall, color = Color(0xFFB4C4DC))
+                            }
+                        }
+                        TextButton(onClick = vm::stopAlighting) {
+                            Text("结束", color = Color(0xFF62EDBC))
+                        }
                     }
                 }
             }

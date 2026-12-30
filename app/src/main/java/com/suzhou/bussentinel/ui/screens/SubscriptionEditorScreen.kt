@@ -160,9 +160,61 @@ fun SubscriptionEditorScreen(vm: MainViewModel, islandEnabled: Boolean) {
                             .filter(String::isNotBlank).joinToString(" / ")
                         if (target.isNotBlank()) Hint(target, Modifier.padding(top = 4.dp))
                     }
-                    TextButton(vm::changeTarget) { Text("更换") }
+                    Row {
+                        if (draft.id > 0L) {
+                            TextButton({ focus.clearFocus(); vm.createReturnSubscription(draft) },
+                                contentPadding = PaddingValues(horizontal = 6.dp)) { Text("生成返程") }
+                        }
+                        TextButton(vm::changeTarget, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("更换") }
+                    }
                 }
                 SwitchLine("启用自动盯车", draft.isEnabled, { vm.updateDraft(vm.draft.copy(isEnabled = it)) })
+            }
+            if (draft.stationId.isNotBlank()) {
+                SurfaceCard {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("同站备选线路（谁先来坐谁）", style = MaterialTheme.typography.titleSmall)
+                            Hint("最多选 2 条同站其他线路，在地图页对比最快到站。", Modifier.padding(top = 2.dp))
+                        }
+                        TextButton(
+                            onClick = { focus.clearFocus(); vm.loadBackupCandidates() },
+                            enabled = !vm.loadingBackupCandidates,
+                        ) {
+                            Text(if (vm.loadingBackupCandidates) "加载中…" else if (vm.backupCandidates.isEmpty()) "选择线路" else "刷新")
+                        }
+                    }
+                    if (vm.draftBackupRoutes.isNotEmpty()) {
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            vm.draftBackupRoutes.forEach { ref ->
+                                InputChip(
+                                    selected = true,
+                                    onClick = { vm.removeDraftBackupRoute(ref.segmentId) },
+                                    label = { Text("${compactRouteName(ref.routeName)} · 往${ref.endStation}", fontSize = 13.sp) },
+                                    trailingIcon = { Icon(Icons.Default.Close, "移除", Modifier.size(16.dp)) },
+                                )
+                            }
+                        }
+                    }
+                    if (vm.backupCandidates.isNotEmpty()) {
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            vm.backupCandidates.forEach { candidate ->
+                                val picked = vm.draftBackupRoutes.any { it.segmentId.equals(candidate.segmentId, ignoreCase = true) }
+                                FilterChip(
+                                    selected = picked,
+                                    onClick = { vm.toggleDraftBackupRoute(candidate) },
+                                    label = { Text("${compactRouteName(candidate.label)} 往${candidate.endStation}", fontSize = 13.sp) },
+                                )
+                            }
+                        }
+                    }
+                }
             }
             SurfaceCard {
                 Heading("自动监控时间窗", Icons.Default.DateRange)

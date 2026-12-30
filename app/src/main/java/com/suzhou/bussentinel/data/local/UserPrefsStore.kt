@@ -1,6 +1,8 @@
 package com.suzhou.bussentinel.data.local
 
 import android.content.Context
+import com.suzhou.bussentinel.domain.logic.BackupRouteRef
+import com.suzhou.bussentinel.domain.logic.SubscriptionBackupCodec
 import com.suzhou.bussentinel.overlay.IslandMode
 import com.suzhou.bussentinel.overlay.IslandPlacement
 import androidx.datastore.preferences.core.*
@@ -24,6 +26,7 @@ data class UserPrefs(
     val hideFromRecents: Boolean = true,
     val foregroundEnabled: Boolean = true,
     val notificationTitle: String = "",
+    val backupRoutes: Map<Long, List<BackupRouteRef>> = emptyMap(),
 )
 
 class UserPrefsStore(context: Context) {
@@ -42,6 +45,7 @@ class UserPrefsStore(context: Context) {
     private val persistent = booleanPreferencesKey("rear_persistent")
     private val camera = intPreferencesKey("camera_percent")
     private val right = booleanPreferencesKey("camera_on_right")
+    private val backupRoutesKey = stringPreferencesKey("backup_routes_json")
 
     val data = store.data.catch {
         if (it is IOException) emit(emptyPreferences()) else throw it
@@ -52,7 +56,8 @@ class UserPrefsStore(context: Context) {
                 it[vertical] ?: 0, it[gap] ?: 0), rearPersistent = it[persistent] ?: true,
             islandEnabled = it[islandEnabledKey] ?: true,
             hideFromRecents = it[hideTask] ?: true, foregroundEnabled = it[foreground] ?: true,
-            notificationTitle = it[title].orEmpty())
+            notificationTitle = it[title].orEmpty(),
+            backupRoutes = SubscriptionBackupCodec.decodeBackupRoutesMap(it[backupRoutesKey].orEmpty()))
     }
 
     suspend fun hideFromRecents(hide: Boolean) { store.edit { it[hideTask] = hide } }
@@ -99,6 +104,17 @@ class UserPrefsStore(context: Context) {
         }
     }
     suspend fun rearPersistent(enabled: Boolean) { store.edit { it[persistent] = enabled } }
+    suspend fun setBackupRoutes(subscriptionId: Long, routes: List<BackupRouteRef>) {
+        store.edit { prefs ->
+            val current = SubscriptionBackupCodec.decodeBackupRoutesMap(prefs[backupRoutesKey].orEmpty()).toMutableMap()
+            val cleaned = routes.filter { it.routeId.isNotBlank() && it.segmentId.isNotBlank() }
+                .distinctBy { it.segmentId }.take(2)
+            if (cleaned.isEmpty()) current.remove(subscriptionId) else current[subscriptionId] = cleaned
+            if (current.isEmpty()) prefs.remove(backupRoutesKey)
+            else prefs[backupRoutesKey] = SubscriptionBackupCodec.encodeBackupRoutesMap(current)
+        }
+    }
+
     suspend fun rear(enabled: Boolean, percent: Int, onRight: Boolean) {
         store.edit {
             it[rear] = enabled

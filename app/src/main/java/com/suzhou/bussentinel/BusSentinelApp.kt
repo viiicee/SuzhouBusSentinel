@@ -7,10 +7,12 @@ import androidx.glance.appwidget.updateAll
 import androidx.room.Room
 import androidx.work.Configuration
 import com.suzhou.bussentinel.data.MonitorRepository
+import com.suzhou.bussentinel.data.RouteDirectoryCache
 import com.suzhou.bussentinel.data.api.*
 import com.suzhou.bussentinel.data.local.*
 import com.suzhou.bussentinel.domain.logic.NextAlarmCalculator
 import com.suzhou.bussentinel.scheduler.MonitorScheduler
+import com.suzhou.bussentinel.service.AlightingMonitor
 import com.suzhou.bussentinel.service.MonitorLoop
 import com.suzhou.bussentinel.service.NotificationHelper
 import com.suzhou.bussentinel.widget.BusGlanceWidget
@@ -57,6 +59,8 @@ class AppContainer(private val app: Application) {
     }
     val scheduler by lazy { MonitorScheduler(app, calculator) }
     val notifications = NotificationHelper(app)
+    val directory by lazy { RouteDirectoryCache { api } }
+    val alighting by lazy { AlightingMonitor(app, scope) { api } }
     val repository by lazy { MonitorRepository(this) }
 
     // A Room snapshot can outlive the process. This owner cannot.

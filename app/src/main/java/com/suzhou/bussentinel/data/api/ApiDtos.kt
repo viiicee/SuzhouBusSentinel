@@ -75,6 +75,20 @@ data class RouteDto(
 }
 
 @Serializable
+data class RouteSummaryDto(
+    @Serializable(with = FlexibleString::class) val segmentId: String = "",
+    @Serializable(with = FlexibleString::class) val routeId: String = "",
+    @Serializable(with = FlexibleString::class) val routeName: String = "",
+    @Serializable(with = FlexibleString::class) val startStation: String = "",
+    @Serializable(with = FlexibleString::class) val endStation: String = "",
+    val startTime: String? = null,
+    val endTime: String? = null,
+) {
+    val label: String get() = routeName.trim().let { if (it.isNotEmpty() && it.all(Char::isDigit)) it + "路" else it }
+    val normalizedName: String get() = routeName.trim().removeSuffix("路").lowercase()
+}
+
+@Serializable
 data class LatLngPointDto(
     @Serializable(with = FlexibleDouble::class) val longitude: Double? = null,
     @Serializable(with = FlexibleDouble::class) val latitude: Double? = null,
@@ -179,6 +193,10 @@ object BusJson {
         .filter { it.stationId.isNotBlank() && it.stationName.isNotBlank() }.distinctBy { it.stationId }
 
     fun routes(text: String) = items<RouteDto>(text)
+
+    fun routeSummaries(text: String) = items<RouteSummaryDto>(text)
+        .filter { it.routeId.isNotBlank() && it.routeName.isNotBlank() && it.segmentId.isNotBlank() }
+        .distinctBy { it.segmentId }
 
     fun routeStats(text: String) = items<RouteStatDto>(text)
 

@@ -10,6 +10,8 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -17,6 +19,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -143,7 +147,61 @@ fun PermissionCheckScreen(
                     Text("打开本应用系统详情页", fontWeight = FontWeight.Medium)
                 }
             }
+            BackupRestoreCard(vm)
             Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+@Composable
+private fun BackupRestoreCard(vm: MainViewModel) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            runCatching {
+                val json = vm.exportBackupJson()
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(json.toByteArray(Charsets.UTF_8))
+                } ?: error("无法写入文件")
+            }.onSuccess {
+                vm.notices.trySend("订阅配置已导出")
+            }.onFailure {
+                vm.notices.trySend("导出失败，请重试")
+            }
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                    ?: error("无法读取文件")
+            }.onSuccess { text ->
+                vm.importBackupJson(text)
+            }.onFailure {
+                vm.notices.trySend("读取备份文件失败")
+            }
+        }
+    }
+    SurfaceCard {
+        Heading("订阅备份与恢复")
+        Hint("换机或重装前可导出所有订阅规则与备选线路为 JSON 文件，无需额外存储权限。")
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(
+                onClick = { exportLauncher.launch("suzhou-bus-sentinel-backup.json") },
+                modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+            ) { Text("导出配置") }
+            Button(
+                onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+            ) { Text("导入恢复") }
         }
     }
 }

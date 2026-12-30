@@ -2,12 +2,16 @@ package com.suzhou.bussentinel.ui.screens
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,8 +28,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.suzhou.bussentinel.data.api.RealtimeBusDto
+import com.suzhou.bussentinel.data.api.RouteStatStationDto
 import com.suzhou.bussentinel.data.local.SubscriptionEntity
 import com.suzhou.bussentinel.data.local.UserPrefs
+import com.suzhou.bussentinel.domain.logic.AlightingSession
 import com.suzhou.bussentinel.domain.logic.BusStateEvaluator
 import com.suzhou.bussentinel.domain.model.ageText
 import com.suzhou.bussentinel.domain.model.compactRouteName
@@ -49,6 +56,7 @@ fun RouteMapScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val mapState by vm.routeMap.state.collectAsStateWithLifecycle()
     val home by vm.home.collectAsStateWithLifecycle()
+    val alighting by vm.alightingSession.collectAsStateWithLifecycle()
 
     val rule = home?.rules?.firstOrNull { it.id != 0L && it.id == mapState.subscriptionId } ?: mapState.rule
     LaunchedEffect(rule) {
@@ -58,11 +66,12 @@ fun RouteMapScreen(
     val activeSnapshot = home?.snapshot
     val isMonitoringThis = activeSnapshot != null && rule != null && rule.id > 0L && activeSnapshot.subscriptionId == rule.id
     val effectiveForecast = mapState.forecast
-        ?: activeSnapshot?.takeIf { isMonitoringThis && it.lastSuccessEpochMs > 0L }
+        ?: activeSnapshot?.takeIf { isMonitoringThis && mapState.previewStation == null && it.lastSuccessEpochMs > 0L }
             ?.let { BusStateEvaluator.restore(it, rule?.walkMinutes ?: 0) }
 
     var confirmStartPaused by remember { mutableStateOf<SubscriptionEntity?>(null) }
     var confirmReplace by remember { mutableStateOf<SubscriptionEntity?>(null) }
+    var showAlightingDialog by remember { mutableStateOf(false) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -81,7 +90,9 @@ fun RouteMapScreen(
             minZoomLevel = 4.0
             maxZoomLevel = 19.0
         }
-        view to RouteMapRenderer(context, view)
+        view to RouteMapRenderer(context, view) { tappedStation ->
+            vm.routeMap.selectPreviewStation(tappedStation)
+        }
     }
     val mapView = mapHolder.first
     val renderer = mapHolder.second
@@ -128,12 +139,14 @@ fun RouteMapScreen(
         renderer.render(mapState)
     }
 
-    val routeTitle = remember(rule, mapState.routeStat) {
-        val rName = mapState.routeStat?.routeName?.takeIf { it.isNotBlank() }?.let(::compactRouteName)
+    val routeLabel = remember(rule, mapState.routeStat) {
+        mapState.routeStat?.routeName?.takeIf { it.isNotBlank() }?.let(::compactRouteName)
             ?: rule?.shortRoute.orEmpty().ifBlank { "实时路线" }
+    }
+    val routeTitle = remember(routeLabel, rule, mapState.routeStat) {
         val end = mapState.routeStat?.endStation?.takeIf { it.isNotBlank() }
             ?: rule?.endStation.orEmpty()
-        if (end.isNotBlank()) "$rName · 往 $end" else rName
+        if (end.isNotBlank()) "$routeLabel · 往 $end" else routeLabel
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -142,67 +155,100 @@ fun RouteMapScreen(
             modifier = Modifier.fillMaxSize(),
         )
 
-        // Top floating header bar
-        Surface(
+        // Top floating header bar + optional active alighting banner
+        Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp)
-                .shadow(6.dp, RoundedCornerShape(18.dp)),
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 4.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Surface(
+                modifier = Modifier.fillMaxWidth().shadow(6.dp, RoundedCornerShape(18.dp)),
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
             ) {
-                IconButton(onClick = vm::back) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 4.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = vm::back) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = routeTitle,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = mapState.baseLayer.label + if (mapState.refreshing) " · 更新中…" else " · 点站点可查到站",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (mapState.buses.isNotEmpty()) Emerald.copy(alpha = 0.14f)
+                        else MaterialTheme.colorScheme.surfaceVariant,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(7.dp)
+                                    .background(
+                                        if (mapState.updateFailed) AlertRed
+                                        else if (mapState.buses.isNotEmpty()) Emerald
+                                        else Slate,
+                                        CircleShape
+                                    )
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                text = if (mapState.loadingInitial) "加载中" else "在线 ${mapState.buses.size} 辆",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (mapState.buses.isNotEmpty()) Color(0xFF047857)
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = routeTitle,
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = mapState.baseLayer.label + if (mapState.refreshing) " · 更新中…" else "",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
+            }
+
+            alighting?.let { active ->
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (mapState.buses.isNotEmpty()) Emerald.copy(alpha = 0.14f)
-                    else MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.fillMaxWidth().shadow(4.dp, RoundedCornerShape(14.dp)),
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (active.alerted) Color(0xFF065F46) else Panel,
+                    contentColor = Color.White,
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(
-                            Modifier
-                                .size(7.dp)
-                                .background(
-                                    if (mapState.updateFailed) AlertRed
-                                    else if (mapState.buses.isNotEmpty()) Emerald
-                                    else Slate,
-                                    CircleShape
-                                )
-                        )
-                        Spacer(Modifier.width(5.dp))
-                        Text(
-                            text = if (mapState.loadingInitial) "加载中" else "在线 ${mapState.buses.size} 辆",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (mapState.buses.isNotEmpty()) Color(0xFF047857)
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Column(Modifier.weight(1f)) {
+                            val remainText = when {
+                                active.arrived -> "已到站，准备下车！"
+                                active.remainingStations != null -> "距「${active.targetStationName}」还有 ${active.remainingStations} 站"
+                                else -> "正在追踪 ${active.busName} → ${active.targetStationName}"
+                            }
+                            Text("下车守护 · $remainText", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                            active.lastStationName?.let {
+                                Text("${active.busName} · 最近经过 $it", fontSize = 11.sp, color = Color(0xFFB4C4DC))
+                            }
+                        }
+                        TextButton(onClick = vm::stopAlighting) {
+                            Text("结束", color = Color(0xFF62EDBC), fontSize = 13.sp)
+                        }
                     }
                 }
             }
@@ -213,9 +259,21 @@ fun RouteMapScreen(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .padding(end = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
             horizontalAlignment = Alignment.End,
         ) {
+            if (mapState.canReverse) {
+                MapControlPill(
+                    label = "换向",
+                    onClick = {
+                        val reversed = vm.routeMap.reverseDirection()
+                        if (reversed != null) {
+                            Toast.makeText(context, "已换向：往 ${reversed.endStation}", Toast.LENGTH_SHORT).show()
+                            renderer.focusFullRoute(animate = true)
+                        }
+                    },
+                )
+            }
             MapControlPill(
                 label = "聚焦上车站",
                 onClick = { renderer.focusBoardingAndNearestBus(animate = true) },
@@ -254,37 +312,50 @@ fun RouteMapScreen(
             contentColor = Color.White,
         ) {
             val faded = Color(0xFFB4C4DC)
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 13.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(9.dp).background(Emerald, CircleShape))
+                    Box(Modifier.size(9.dp).background(if (mapState.previewStation != null) Color(0xFF60A5FA) else Emerald, CircleShape))
                     Spacer(Modifier.width(8.dp))
+                    val prefix = if (mapState.previewStation != null) "预览站点 · " else "上车站 · "
                     Text(
-                        text = "上车站 · ${rule?.stationName.orEmpty().ifBlank { "未指定站点" }}",
+                        text = prefix + mapState.activeStationName.ifBlank { "未指定站点" },
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleSmall,
-                        color = Color(0xFF62EDBC),
+                        color = if (mapState.previewStation != null) Color(0xFF93C5FD) else Color(0xFF62EDBC),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    val statusText = when {
-                        mapState.updateFailed -> "位置更新失败 · 重试中"
-                        mapState.lastUpdatedMs > 0L -> ageText(mapState.lastUpdatedMs, now)
-                        mapState.loadingInitial -> "正在定位车辆…"
-                        else -> "等待刷新"
+                    if (mapState.previewStation != null) {
+                        Text(
+                            text = "回原站",
+                            modifier = Modifier
+                                .clickable { vm.routeMap.resetPreviewStation() }
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFF62EDBC),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    } else {
+                        val statusText = when {
+                            mapState.updateFailed -> "位置更新失败 · 重试中"
+                            mapState.lastUpdatedMs > 0L -> ageText(mapState.lastUpdatedMs, now)
+                            mapState.loadingInitial -> "正在定位车辆…"
+                            else -> "等待刷新"
+                        }
+                        Text(
+                            text = statusText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (mapState.updateFailed) Color(0xFFFFA7A0) else faded,
+                        )
                     }
-                    Text(
-                        text = statusText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (mapState.updateFailed) Color(0xFFFFA7A0) else faded,
-                    )
                 }
 
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(7.dp))
 
                 if (effectiveForecast == null) {
                     Text(
                         text = if (mapState.updateFailed) "位置更新失败 · 重试中"
-                        else "正在获取上车站到站预测…",
+                        else "正在获取该站到站预测…",
                         style = MaterialTheme.typography.bodyMedium,
                         color = faded,
                     )
@@ -298,7 +369,7 @@ fun RouteMapScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(3.dp))
                     Text(
                         text = "第2班  ${effectiveForecast.secondFull}",
                         color = if (effectiveForecast.focusSecond) Color.White else faded,
@@ -309,37 +380,88 @@ fun RouteMapScreen(
                     )
                 }
 
-                Spacer(Modifier.height(10.dp))
+                // Same-station backup routes ("who comes first") comparison bar
+                if (mapState.backupArrivals.isNotEmpty()) {
+                    Spacer(Modifier.height(7.dp))
+                    val primaryMin = effectiveForecast?.first?.effectiveMinutes ?: Int.MAX_VALUE
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        mapState.backupArrivals.forEach { backup ->
+                            val bMin = backup.forecast.first.effectiveMinutes ?: Int.MAX_VALUE
+                            val faster = bMin < primaryMin
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (faster) Emerald.copy(alpha = 0.22f) else Color(0xFF1E293B),
+                            ) {
+                                Text(
+                                    text = "备选 ${compactRouteName(backup.ref.routeName)} ${backup.forecast.first.brief}" +
+                                        if (faster) " · 更快" else "",
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                    fontSize = 12.sp,
+                                    color = if (faster) Color(0xFF62EDBC) else Color(0xFFCBD5E1),
+                                    fontWeight = if (faster) FontWeight.SemiBold else FontWeight.Normal,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(9.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (effectiveForecast != null && effectiveForecast.advice.isNotEmpty()) {
-                        val highlight = if (effectiveForecast.urgent) Color(0xFFFFA3A3) else Color(0xFF94C5FF)
-                        Text(
-                            text = (if (effectiveForecast.focusSecond) "下一班 · " else "") + effectiveForecast.advice,
-                            modifier = Modifier
-                                .background(highlight.copy(alpha = 0.16f), RoundedCornerShape(10.dp))
-                                .padding(horizontal = 10.dp, vertical = 5.dp),
-                            color = highlight,
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    } else {
-                        Text(
-                            text = if (rule != null && rule.walkMinutes > 0) "步行至站约 ${rule.walkMinutes} 分钟"
-                            else "每 12 秒自动刷新车辆位置",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = faded,
-                        )
+                    Box(Modifier.weight(1f)) {
+                        if (effectiveForecast != null && effectiveForecast.advice.isNotEmpty()) {
+                            val highlight = if (effectiveForecast.urgent) Color(0xFFFFA3A3) else Color(0xFF94C5FF)
+                            Text(
+                                text = (if (effectiveForecast.focusSecond) "下一班 · " else "") + effectiveForecast.advice,
+                                modifier = Modifier
+                                    .background(highlight.copy(alpha = 0.16f), RoundedCornerShape(10.dp))
+                                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                                color = highlight,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        } else {
+                            Text(
+                                text = if (rule != null && rule.walkMinutes > 0 && mapState.previewStation == null)
+                                    "步行约 ${rule.walkMinutes} 分钟"
+                                else "每 12 秒自动刷新",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = faded,
+                            )
+                        }
+                    }
+
+                    if (mapState.routeStat != null && mapState.buses.isNotEmpty()) {
+                        OutlinedButton(
+                            onClick = { showAlightingDialog = true },
+                            shape = RoundedCornerShape(12.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF475569)),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        ) {
+                            Text("下车提醒", color = Color(0xFFCBD5E1), fontSize = 13.sp)
+                        }
                     }
 
                     if (rule != null) {
                         Button(
                             onClick = {
                                 if (rule.id == 0L) {
-                                    vm.subscribeFromPreview(rule)
+                                    val preview = mapState.previewStation?.let { stop ->
+                                        rule.copy(
+                                            stationId = stop.stationId,
+                                            stationName = stop.stationName,
+                                            stationRoadHint = stop.roadHint,
+                                            stationLat = stop.latitude,
+                                            stationLng = stop.longitude,
+                                        )
+                                    } ?: rule
+                                    vm.subscribeFromPreview(preview)
                                 } else if (isMonitoringThis) {
                                     vm.stop(activeSnapshot)
                                 } else if (!prefs.foregroundEnabled) {
@@ -355,7 +477,7 @@ fun RouteMapScreen(
                                 contentColor = Color.White,
                             ),
                             shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                            contentPadding = PaddingValues(horizontal = 13.dp, vertical = 8.dp),
                         ) {
                             Text(
                                 text = when {
@@ -371,6 +493,22 @@ fun RouteMapScreen(
                 }
             }
         }
+    }
+
+    if (showAlightingDialog && mapState.routeStat != null) {
+        AlightingSetupDialog(
+            routeName = routeLabel,
+            segmentId = mapState.routeStat!!.segmentId,
+            buses = mapState.buses,
+            stations = mapState.routeStat!!.stations.sortedBy { it.stationSort ?: Int.MAX_VALUE },
+            boardingStationSort = mapState.targetStation?.stationSort,
+            onDismiss = { showAlightingDialog = false },
+            onConfirm = { session ->
+                showAlightingDialog = false
+                vm.startAlighting(session)
+                Toast.makeText(context, "已开启下车守护：距「${session.targetStationName}」${session.leadStations}站提醒", Toast.LENGTH_SHORT).show()
+            },
+        )
     }
 
     confirmStartPaused?.let { target ->
@@ -408,6 +546,123 @@ fun RouteMapScreen(
             },
         )
     }
+}
+
+@Composable
+private fun AlightingSetupDialog(
+    routeName: String,
+    segmentId: String,
+    buses: List<RealtimeBusDto>,
+    stations: List<RouteStatStationDto>,
+    boardingStationSort: Int?,
+    onDismiss: () -> Unit,
+    onConfirm: (AlightingSession) -> Unit,
+) {
+    val defaultBus = remember(buses, boardingStationSort) {
+        if (boardingStationSort != null) {
+            buses.minByOrNull { kotlin.math.abs((it.arriveStationNo ?: 0) - boardingStationSort) } ?: buses.firstOrNull()
+        } else buses.firstOrNull()
+    }
+    var selectedBus by remember { mutableStateOf(defaultBus) }
+    val destinationCandidates = remember(stations, boardingStationSort) {
+        val after = if (boardingStationSort != null) {
+            stations.filter { (it.stationSort ?: 0) > boardingStationSort }
+        } else emptyList()
+        after.ifEmpty { stations }
+    }
+    var selectedStop by remember { mutableStateOf(destinationCandidates.lastOrNull()) }
+    var leadStations by remember { mutableIntStateOf(1) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.privateInOverview(),
+        title = { Text("零定位下车提醒") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("1. 选择你乘坐的车辆（按车牌锁定）", style = MaterialTheme.typography.titleSmall)
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    buses.forEach { bus ->
+                        val picked = selectedBus?.stableKey == bus.stableKey
+                        FilterChip(
+                            selected = picked,
+                            onClick = { selectedBus = bus },
+                            label = {
+                                Text(
+                                    "${bus.displayName}" +
+                                        (bus.arriveStationName?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
+                                    fontSize = 12.sp,
+                                )
+                            },
+                        )
+                    }
+                }
+                Text("2. 选择下车站", style = MaterialTheme.typography.titleSmall)
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 180.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    items(destinationCandidates, key = { "${it.stationId}_${it.stationSort}" }) { stop ->
+                        val picked = selectedStop?.stationId == stop.stationId && selectedStop?.stationSort == stop.stationSort
+                        Surface(
+                            onClick = { selectedStop = stop },
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (picked) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "${stop.stationSort ?: "•"}  ${stop.stationName}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = if (picked) FontWeight.Bold else FontWeight.Normal,
+                                )
+                            }
+                        }
+                    }
+                }
+                Text("3. 提前提醒站数", style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(1, 2).forEach { lead ->
+                        FilterChip(
+                            selected = leadStations == lead,
+                            onClick = { leadStations = lead },
+                            label = { Text("提前 $lead 站响铃振动") },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = selectedBus != null && selectedStop != null && selectedStop?.stationSort != null,
+                onClick = {
+                    val bus = selectedBus ?: return@TextButton
+                    val stop = selectedStop ?: return@TextButton
+                    onConfirm(
+                        AlightingSession(
+                            routeName = routeName,
+                            segmentId = segmentId,
+                            busNo = bus.busNo.ifBlank { bus.stableKey },
+                            busName = bus.displayName,
+                            targetStationId = stop.stationId,
+                            targetStationName = stop.stationName,
+                            targetStationSort = stop.stationSort ?: 1,
+                            leadStations = leadStations,
+                            lastStationName = bus.arriveStationName,
+                            lastStationNo = bus.arriveStationNo,
+                        )
+                    )
+                },
+            ) { Text("开始守护") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("取消") }
+        },
+    )
 }
 
 @Composable
