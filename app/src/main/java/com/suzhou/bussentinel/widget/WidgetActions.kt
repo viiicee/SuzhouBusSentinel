@@ -7,6 +7,7 @@ import androidx.glance.appwidget.action.ActionCallback
 import androidx.work.*
 import com.suzhou.bussentinel.graph
 import com.suzhou.bussentinel.service.BusMonitorService
+import com.suzhou.bussentinel.ui.MainActivity
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
 
@@ -18,6 +19,15 @@ class StartFromWidget : ActionCallback {
         val id = parameters[ruleKey] ?: return
         if (context.graph.prefs.data.first().foregroundEnabled) {
             BusMonitorService.send(context, BusMonitorService.TEMPORARY, id)
+        }
+    }
+}
+
+class OpenMapFromWidget : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val id = parameters[ruleKey] ?: return
+        if (id > 0L) {
+            runCatching { context.startActivity(MainActivity.openMapIntent(context, id)) }
         }
     }
 }

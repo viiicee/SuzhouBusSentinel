@@ -22,8 +22,8 @@ android {
         applicationId = "com.suzhou.bussentinel"
         minSdk = 29
         targetSdk = 35
-        versionCode = 18
-        versionName = "1.13.0"
+        versionCode = 19
+        versionName = "1.14.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resourceConfigurations += listOf("zh", "en")
     }

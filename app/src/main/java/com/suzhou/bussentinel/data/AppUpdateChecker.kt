@@ -8,6 +8,7 @@ import android.provider.Settings
 import androidx.core.content.FileProvider
 import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -31,6 +32,7 @@ data class AppReleaseInfo(
     val apkName: String?,
     val apkDownloadUrl: String?,
     val apkSizeBytes: Long,
+    val checksumUrl: String? = null,
 )
 
 object AppUpdateChecker {
@@ -91,6 +93,11 @@ object AppUpdateChecker {
             name.endsWith(".apk", ignoreCase = true)
         }
 
+        val checksumAsset = assets.firstOrNull {
+            val name = it["name"]?.jsonPrimitive?.contentOrNull.orEmpty()
+            name.startsWith("SHA256SUMS", ignoreCase = true) && name.endsWith(".txt", ignoreCase = true)
+        }
+
         return AppReleaseInfo(
             tagName = tag,
             versionName = version,
@@ -100,7 +107,32 @@ object AppUpdateChecker {
             apkName = releaseApk?.get("name")?.jsonPrimitive?.contentOrNull,
             apkDownloadUrl = releaseApk?.get("browser_download_url")?.jsonPrimitive?.contentOrNull,
             apkSizeBytes = releaseApk?.get("size")?.jsonPrimitive?.longOrNull ?: 0L,
+            checksumUrl = checksumAsset?.get("browser_download_url")?.jsonPrimitive?.contentOrNull,
         )
+    }
+
+    fun parseExpectedSha256(sumsText: String, fileName: String): String? =
+        sumsText.lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .firstNotNullOfOrNull { line ->
+                val parts = line.split(Regex("\\s+"), limit = 2)
+                if (parts.size == 2 && parts[1].trim().equals(fileName.trim(), ignoreCase = true)) {
+                    parts[0].trim().lowercase().takeIf { it.length == 64 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } }
+                } else null
+            }
+
+    fun sha256Hex(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buf = ByteArray(16 * 1024)
+            while (true) {
+                val read = input.read(buf)
+                if (read < 0) break
+                digest.update(buf, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     suspend fun checkLatest(): AppReleaseInfo = withContext(Dispatchers.IO) {
@@ -133,24 +165,55 @@ object AppUpdateChecker {
             .header("User-Agent", "SuzhouBusSentinel-Android")
             .build()
 
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("下载失败 (${response.code})")
-            val body = response.body ?: throw IOException("下载内容为空")
-            val total = body.contentLength().takeIf { it > 0L } ?: release.apkSizeBytes
-            var downloaded = 0L
-            body.byteStream().use { input ->
-                part.outputStream().use { output ->
-                    val buffer = ByteArray(16 * 1024)
-                    while (true) {
-                        currentCoroutineContext().ensureActive()
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        output.write(buffer, 0, read)
-                        downloaded += read
-                        if (total > 0L) {
-                            onProgress((downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f))
+        var lastError: IOException? = null
+        var success = false
+        for (attempt in 1..2) {
+            try {
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) throw IOException("下载失败 (${response.code})")
+                    val body = response.body ?: throw IOException("下载内容为空")
+                    val total = body.contentLength().takeIf { it > 0L } ?: release.apkSizeBytes
+                    var downloaded = 0L
+                    body.byteStream().use { input ->
+                        part.outputStream().use { output ->
+                            val buffer = ByteArray(16 * 1024)
+                            while (true) {
+                                currentCoroutineContext().ensureActive()
+                                val read = input.read(buffer)
+                                if (read < 0) break
+                                output.write(buffer, 0, read)
+                                downloaded += read
+                                if (total > 0L) {
+                                    onProgress((downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f))
+                                }
+                            }
                         }
                     }
+                }
+                success = true
+                break
+            } catch (error: IOException) {
+                lastError = error
+                part.delete()
+                if (attempt == 2) throw error
+            }
+        }
+        if (!success) throw (lastError ?: IOException("下载失败"))
+
+        // Verify SHA-256 against release SHA256SUMS when available.
+        val sumsUrl = release.checksumUrl
+        if (!sumsUrl.isNullOrBlank()) {
+            val expected = runCatching {
+                val sumReq = Request.Builder().url(sumsUrl).header("User-Agent", "SuzhouBusSentinel-Android").build()
+                client.newCall(sumReq).execute().use { resp ->
+                    if (resp.isSuccessful) resp.body?.string()?.let { parseExpectedSha256(it, fileName) } else null
+                }
+            }.getOrNull()
+            if (expected != null) {
+                val actual = sha256Hex(part)
+                if (!actual.equals(expected, ignoreCase = true)) {
+                    part.delete()
+                    throw IOException("安装包 SHA-256 校验失败，请重新下载")
                 }
             }
         }

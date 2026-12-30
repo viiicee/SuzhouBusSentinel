@@ -19,7 +19,8 @@ class AlightingMonitor(
     private val api: () -> BusApi,
     private val notifications: () -> NotificationHelper,
 ) {
-    private val player = DirectReminderPlayer(context.applicationContext)
+    private val appContext = context.applicationContext
+    private val player = DirectReminderPlayer(appContext)
     private val current = MutableStateFlow<AlightingSession?>(null)
     val session = current.asStateFlow()
 
@@ -29,6 +30,7 @@ class AlightingMonitor(
         stop()
         current.value = target
         notifications().updateAlighting(target)
+        AlightingForegroundService.start(appContext)
         job = scope.launch(Dispatchers.IO) {
             while (isActive) {
                 val active = current.value ?: break
@@ -47,6 +49,7 @@ class AlightingMonitor(
                         if (current.value?.busNo == active.busNo && current.value?.targetStationId == active.targetStationId) {
                             current.value = null
                             notifications().cancelAlighting()
+                            AlightingForegroundService.stop(appContext)
                         }
                         break
                     }
@@ -67,6 +70,7 @@ class AlightingMonitor(
         job = null
         player.cancel(ALIGHTING_ALERT_ID)
         notifications().cancelAlighting()
+        AlightingForegroundService.stop(appContext)
         current.value = null
     }
 

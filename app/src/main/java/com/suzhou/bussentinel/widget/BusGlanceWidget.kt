@@ -105,6 +105,11 @@ private fun WidgetBody(view: PanelState) {
             Label("$label · ${rule.name}", if (small) 12 else 13, if (view.active) mint else muted, true,
                 GlanceModifier.defaultWeight())
             val button = GlanceModifier.size(if (small) 30.dp else 36.dp)
+            Label("地图", 12, blue, true, GlanceModifier
+                .background(Color(0xFF1E3971)).cornerRadius(10.dp)
+                .clickable(actionRunCallback<OpenMapFromWidget>(params))
+                .padding(horizontal = 7.dp, vertical = 4.dp))
+            Spacer(GlanceModifier.width(4.dp))
             Image(ImageProvider(R.drawable.ic_refresh), "刷新",
                 button.clickable(actionRunCallback<RefreshFromWidget>(params)).padding(6.dp))
             if (view.active) Image(ImageProvider(R.drawable.ic_close), if (row?.isTemporaryMode == true) "结束临时盯车" else "关闭今日监控",

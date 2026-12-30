@@ -110,6 +110,7 @@ fun HomeScreen(
     }
     var replace by remember { mutableStateOf<SubscriptionEntity?>(null) }
     var startPaused by remember { mutableStateOf<SubscriptionEntity?>(null) }
+    var confirmVacation by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         HomeHeader(vm, panel != null)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 28.dp),
@@ -160,9 +161,18 @@ fun HomeScreen(
                 }
             }
             if (!prefs.foregroundEnabled) item(key = "paused") {
-                SurfaceCard(onClick = { vm.navigate(Page.PERMISSIONS) }) {
-                    Heading("自动盯车已暂停")
-                    Hint("点此开启前台服务，恢复订阅计划和提醒。")
+                SurfaceCard {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Heading("自动盯车已暂停（休假暂歇）")
+                            Hint("全部自动计划与提醒已暂停，点右侧随时一键恢复。")
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Button(
+                            onClick = { vm.setForegroundEnabled(true) },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        ) { Text("一键恢复") }
+                    }
                 }
             }
             if (missed > 0) item(key = "permissions") {
@@ -237,6 +247,11 @@ fun HomeScreen(
                         Row(Modifier.fillMaxWidth().padding(start = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("我的盯车订阅", Modifier.weight(1f).semantics { heading() },
                                 style = MaterialTheme.typography.titleMedium)
+                            if (prefs.foregroundEnabled) {
+                                TextButton({ confirmVacation = true }, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                                    Text("休假暂歇", color = colors.onSurfaceVariant)
+                                }
+                            }
                             TextButton(vm::create) {
                                 Icon(Icons.Default.Add, null, Modifier.size(19.dp))
                                 Text("新建")
@@ -267,6 +282,23 @@ fun HomeScreen(
                 }
             }
         }
+    }
+    if (confirmVacation) {
+        AlertDialog(
+            onDismissRequest = { confirmVacation = false },
+            modifier = Modifier.privateInOverview(),
+            title = { Text("开启休假暂歇模式？") },
+            text = { Text("将暂停所有自动盯车计划与提醒（保留全部订阅规则），适合请假、出差或居家办公期间。回来后在首页点「一键恢复」即可。") },
+            confirmButton = {
+                TextButton({
+                    confirmVacation = false
+                    vm.setForegroundEnabled(false)
+                }) { Text("暂停全部计划") }
+            },
+            dismissButton = {
+                TextButton({ confirmVacation = false }) { Text("取消") }
+            },
+        )
     }
     startPaused?.let { target ->
         AlertDialog(onDismissRequest = { startPaused = null }, modifier = Modifier.privateInOverview(),
