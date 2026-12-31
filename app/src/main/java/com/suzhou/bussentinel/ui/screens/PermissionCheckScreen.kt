@@ -300,6 +300,14 @@ private fun BackupRestoreCard(vm: MainViewModel) {
                         onValueChange = { pasteText = it; autoFilledFromClipboard = false },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 220.dp),
                         placeholder = { Text("在此粘贴备份内容…") },
+                        trailingIcon = if (pasteText.isNotEmpty()) {
+                            {
+                                TextButton(onClick = { pasteText = ""; autoFilledFromClipboard = false }) {
+                                    Text("清空", style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        } else null,
+                        shape = MaterialTheme.shapes.medium,
                         maxLines = 8,
                     )
                 }
@@ -335,10 +343,37 @@ internal fun StartupUpdateDialog(
     var downloadedApk by remember { mutableStateOf<File?>(null) }
     var errorText by remember { mutableStateOf<String?>(null) }
 
+    val currentVersion = remember { AppUpdateChecker.currentVersionName(context) }
+    val sizeLabel = remember(info.apkSizeBytes) {
+        if (info.apkSizeBytes > 0L) "%.2f MB".format(java.util.Locale.ROOT, info.apkSizeBytes / 1048576.0) else ""
+    }
+
     AlertDialog(
         onDismissRequest = { if (!downloading) onDismiss() },
         modifier = Modifier.privateInOverview(),
-        title = { Text("发现新版本 v${info.versionName}") },
+        shape = MaterialTheme.shapes.large,
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("发现新版本", style = MaterialTheme.typography.titleLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                    ) {
+                        Text(
+                            text = "v$currentVersion → v${info.versionName}",
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+                    if (sizeLabel.isNotEmpty()) {
+                        Hint(sizeLabel)
+                    }
+                }
+            }
+        },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -346,7 +381,17 @@ internal fun StartupUpdateDialog(
             ) {
                 Text(info.title, style = MaterialTheme.typography.titleSmall)
                 if (info.notes.isNotBlank()) {
-                    Text(info.notes.take(600), style = MaterialTheme.typography.bodySmall)
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = info.notes.take(600),
+                            modifier = Modifier.padding(10.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                 }
                 if (downloading) {
                     LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
