@@ -50,4 +50,21 @@ class SubscriptionBackupCodecTest {
         val alightMap = mapOf(42L to DefaultAlightingTarget("st-9", "东门", 9, 1))
         assertEquals(alightMap, SubscriptionBackupCodec.decodeAlightingMap(SubscriptionBackupCodec.encodeAlightingMap(alightMap)))
     }
+
+    @Test
+    fun decodesBackupJsonWrappedInChatMessageText() {
+        val rule = SubscriptionEntity(
+            name = "89路 · 上班",
+            stationId = "st-1",
+            stationName = "星海广场",
+            routeId = "000089",
+            routeName = "89路",
+            segmentId = "seg-89",
+        )
+        val rawJson = SubscriptionBackupCodec.encode(listOf(rule))
+        val pastedFromChat = "这是我导出的公交订阅备份：\n$rawJson\n（换机后复制粘贴即可）"
+        val decoded = SubscriptionBackupCodec.decode(pastedFromChat)
+        assertEquals(1, decoded.items.size)
+        assertEquals("89路 · 上班", decoded.items.single().rule.name)
+    }
 }

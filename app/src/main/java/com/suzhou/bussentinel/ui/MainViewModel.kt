@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.suzhou.bussentinel.data.AppReleaseInfo
+import com.suzhou.bussentinel.data.AppUpdateChecker
 import com.suzhou.bussentinel.data.api.*
 import com.suzhou.bussentinel.data.local.*
 import com.suzhou.bussentinel.domain.logic.AlightingSession
@@ -118,6 +120,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var formError by mutableStateOf<String?>(null)
         private set
+    var availableUpdate by mutableStateOf<AppReleaseInfo?>(null)
+        private set
+    private var startupUpdateChecked = false
     private var queryJob: Job? = null
     val notices = Channel<String>(Channel.BUFFERED)
 
@@ -803,5 +808,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setRear(enabled: Boolean, percent: Int, onRight: Boolean) {
         viewModelScope.launch { graph.prefs.rear(enabled, percent, onRight) }
+    }
+
+    fun checkUpdateOnStartup(currentVersion: String) {
+        if (startupUpdateChecked) return
+        startupUpdateChecked = true
+        viewModelScope.launch {
+            runCatching {
+                val ignored = graph.prefs.data.first().ignoredUpdateVersion
+                val latest = AppUpdateChecker.checkLatest()
+                if (AppUpdateChecker.compareVersions(currentVersion, latest.versionName) < 0 &&
+                    !latest.versionName.equals(ignored, ignoreCase = true)
+                ) {
+                    availableUpdate = latest
+                }
+            }
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        availableUpdate = null
+    }
+
+    fun ignoreUpdateVersion(version: String) {
+        availableUpdate = null
+        graph.scope.launch { graph.prefs.ignoreUpdateVersion(version) }
     }
 }

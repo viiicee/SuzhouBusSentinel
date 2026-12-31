@@ -29,6 +29,7 @@ data class UserPrefs(
     val notificationTitle: String = "",
     val backupRoutes: Map<Long, List<BackupRouteRef>> = emptyMap(),
     val alightingTargets: Map<Long, DefaultAlightingTarget> = emptyMap(),
+    val ignoredUpdateVersion: String = "",
 )
 
 class UserPrefsStore(context: Context) {
@@ -49,6 +50,7 @@ class UserPrefsStore(context: Context) {
     private val right = booleanPreferencesKey("camera_on_right")
     private val backupRoutesKey = stringPreferencesKey("backup_routes_json")
     private val alightingTargetsKey = stringPreferencesKey("alighting_targets_json")
+    private val ignoredUpdateKey = stringPreferencesKey("ignored_update_version")
 
     val data = store.data.catch {
         if (it is IOException) emit(emptyPreferences()) else throw it
@@ -61,7 +63,8 @@ class UserPrefsStore(context: Context) {
             hideFromRecents = it[hideTask] ?: true, foregroundEnabled = it[foreground] ?: true,
             notificationTitle = it[title].orEmpty(),
             backupRoutes = SubscriptionBackupCodec.decodeBackupRoutesMap(it[backupRoutesKey].orEmpty()),
-            alightingTargets = SubscriptionBackupCodec.decodeAlightingMap(it[alightingTargetsKey].orEmpty()))
+            alightingTargets = SubscriptionBackupCodec.decodeAlightingMap(it[alightingTargetsKey].orEmpty()),
+            ignoredUpdateVersion = it[ignoredUpdateKey].orEmpty())
     }
 
     suspend fun hideFromRecents(hide: Boolean) { store.edit { it[hideTask] = hide } }
@@ -129,6 +132,13 @@ class UserPrefsStore(context: Context) {
             }
             if (current.isEmpty()) prefs.remove(alightingTargetsKey)
             else prefs[alightingTargetsKey] = SubscriptionBackupCodec.encodeAlightingMap(current)
+        }
+    }
+
+    suspend fun ignoreUpdateVersion(version: String) {
+        val clean = version.trim()
+        store.edit { prefs ->
+            if (clean.isEmpty()) prefs.remove(ignoredUpdateKey) else prefs[ignoredUpdateKey] = clean
         }
     }
 

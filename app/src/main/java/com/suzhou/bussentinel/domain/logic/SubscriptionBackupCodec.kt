@@ -119,7 +119,10 @@ object SubscriptionBackupCodec {
     }
 
     fun decode(raw: String): DecodedBackup {
-        val bundle = json.decodeFromString<SubscriptionBackupBundle>(raw)
+        val start = raw.indexOf('{')
+        val end = raw.lastIndexOf('}')
+        val cleaned = if (start >= 0 && end > start) raw.substring(start, end + 1) else raw.trim()
+        val bundle = json.decodeFromString<SubscriptionBackupBundle>(cleaned)
         val pairs = bundle.subscriptions.mapNotNull { item ->
             if (item.stationId.isBlank() || item.routeId.isBlank() || item.segmentId.isBlank()) return@mapNotNull null
             val mode = ReminderMode.entries.firstOrNull { it.name == item.reminderMode } ?: ReminderMode.BOTH

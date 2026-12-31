@@ -166,6 +166,11 @@ fun PermissionCheckScreen(
 private fun BackupRestoreCard(vm: MainViewModel) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var showPasteDialog by remember { mutableStateOf(false) }
+    var pasteText by remember { mutableStateOf("") }
+    var autoFilledFromClipboard by remember { mutableStateOf(false) }
+    var showCopyGuide by remember { mutableStateOf(false) }
+
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
@@ -177,7 +182,7 @@ private fun BackupRestoreCard(vm: MainViewModel) {
                     out.write(json.toByteArray(Charsets.UTF_8))
                 } ?: error("无法写入文件")
             }.onSuccess {
-                vm.notices.trySend("订阅配置已导出")
+                vm.notices.trySend("订阅配置已导出为文件")
             }.onFailure {
                 vm.notices.trySend("导出失败，请重试")
             }
@@ -198,21 +203,213 @@ private fun BackupRestoreCard(vm: MainViewModel) {
             }
         }
     }
+
     SurfaceCard {
         Heading("订阅备份与恢复")
-        Hint("换机或重装前可导出所有订阅规则与备选线路为 JSON 文件，无需额外存储权限。")
+        Hint("一键复制全部订阅配置，发送到微信「文件传输助手」或备忘录保存；换机后复制内容点「粘贴恢复」即可秒恢复。")
         Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(
-                onClick = { exportLauncher.launch("suzhou-bus-sentinel-backup.json") },
-                modifier = Modifier.weight(1f).heightIn(min = 46.dp),
-            ) { Text("导出配置") }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
-                onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                onClick = {
+                    scope.launch {
+                        runCatching {
+                            val json = vm.exportBackupJson()
+                            val clipboard = context.getSystemService(ClipboardManager::class.java)
+                            clipboard?.setPrimaryClip(ClipData.newPlainText("苏州盯车哨兵订阅备份", json))
+                        }.onSuccess {
+                            showCopyGuide = true
+                        }.onFailure {
+                            vm.notices.trySend("复制备份失败，请重试")
+                        }
+                    }
+                },
                 modifier = Modifier.weight(1f).heightIn(min = 46.dp),
-            ) { Text("导入恢复") }
+                contentPadding = PaddingValues(horizontal = 8.dp),
+            ) { Text("复制备份") }
+            OutlinedButton(
+                onClick = {
+                    scope.launch {
+                        runCatching {
+                            val json = vm.exportBackupJson()
+                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, "苏州盯车哨兵订阅备份")
+                                putExtra(Intent.EXTRA_TEXT, json)
+                            }
+                            context.startActivity(Intent.createChooser(sendIntent, "发送订阅备份到聊天或备忘录"))
+                        }.onFailure {
+                            vm.notices.trySend("无法调起分享面板")
+                        }
+                    }
+                },
+                modifier = Modifier.heightIn(min = 46.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp),
+            ) { Text("发给好友") }
+            FilledTonalButton(
+                onClick = {
+                    val clip = context.getSystemService(ClipboardManager::class.java)
+                        ?.primaryClip?.takeIf { it.itemCount > 0 }
+                        ?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+                    val looksLikeBackup = clip.contains("\"subscriptions\"") && clip.contains("{")
+                    pasteText = if (looksLikeBackup) clip else ""
+                    autoFilledFromClipboard = looksLikeBackup
+                    showPasteDialog = true
+                },
+                modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp),
+            ) { Text("粘贴恢复") }
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = { exportLauncher.launch("suzhou-bus-sentinel-backup.json") }) {
+                Text("导出文件", style = MaterialTheme.typography.bodySmall)
+            }
+            TextButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }) {
+                Text("从文件导入", style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
+
+    if (showCopyGuide) {
+        AlertDialog(
+            onDismissRequest = { showCopyGuide = false },
+            modifier = Modifier.privateInOverview(),
+            title = { Text("备份内容已复制") },
+            text = {
+                Text("全部订阅规则、同站备选线路与默认下车站已复制到剪贴板。\n\n建议立即粘贴发送到微信「文件传输助手」、备忘录或收藏保存。以后换机或重装时，复制那条消息再点「粘贴恢复」即可！")
+            },
+            confirmButton = {
+                TextButton(onClick = { showCopyGuide = false }) { Text("知道了") }
+            },
+        )
+    }
+
+    if (showPasteDialog) {
+        AlertDialog(
+            onDismissRequest = { showPasteDialog = false },
+            modifier = Modifier.privateInOverview(),
+            title = { Text("粘贴恢复订阅") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Hint(
+                        if (autoFilledFromClipboard) "已自动识别并填入剪贴板中的备份内容，点确认即可导入。"
+                        else "请粘贴之前保存在聊天记录或备忘录里的备份文本（支持包含前后多余文字）。"
+                    )
+                    OutlinedTextField(
+                        value = pasteText,
+                        onValueChange = { pasteText = it; autoFilledFromClipboard = false },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 220.dp),
+                        placeholder = { Text("在此粘贴备份内容…") },
+                        maxLines = 8,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = pasteText.isNotBlank(),
+                    onClick = {
+                        val content = pasteText
+                        showPasteDialog = false
+                        vm.importBackupJson(content)
+                    },
+                ) { Text("确认恢复") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPasteDialog = false }) { Text("取消") }
+            },
+        )
+    }
+}
+
+@Composable
+internal fun StartupUpdateDialog(
+    info: AppReleaseInfo,
+    onDismiss: () -> Unit,
+    onIgnore: () -> Unit,
+    onNotice: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var downloading by remember { mutableStateOf(false) }
+    var progress by remember { mutableFloatStateOf(0f) }
+    var downloadedApk by remember { mutableStateOf<File?>(null) }
+    var errorText by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = { if (!downloading) onDismiss() },
+        modifier = Modifier.privateInOverview(),
+        title = { Text("发现新版本 v${info.versionName}") },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(info.title, style = MaterialTheme.typography.titleSmall)
+                if (info.notes.isNotBlank()) {
+                    Text(info.notes.take(600), style = MaterialTheme.typography.bodySmall)
+                }
+                if (downloading) {
+                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                    Hint("正在下载并校验安装包 ${(progress * 100).toInt()}%…")
+                }
+                errorText?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        confirmButton = {
+            val readyApk = downloadedApk
+            TextButton(
+                enabled = !downloading && (readyApk != null || !info.apkDownloadUrl.isNullOrBlank()),
+                onClick = {
+                    if (readyApk != null && readyApk.exists()) {
+                        if (!AppUpdateChecker.canInstallPackages(context)) {
+                            onNotice("请先允许本应用安装更新包，返回后再点安装")
+                            AppUpdateChecker.openInstallPermissionSettings(context)
+                        } else if (!AppUpdateChecker.installApk(context, readyApk)) {
+                            errorText = "调起系统安装器失败，可点浏览器下载"
+                        }
+                    } else {
+                        downloading = true
+                        errorText = null
+                        progress = 0f
+                        scope.launch {
+                            runCatching {
+                                AppUpdateChecker.downloadApk(context, info) { p -> progress = p }
+                            }.onSuccess { file ->
+                                downloadedApk = file
+                                if (!AppUpdateChecker.canInstallPackages(context)) {
+                                    onNotice("下载完成，请允许安装未知来源应用后点击安装")
+                                    AppUpdateChecker.openInstallPermissionSettings(context)
+                                } else {
+                                    AppUpdateChecker.installApk(context, file)
+                                }
+                            }.onFailure { err ->
+                                errorText = err.message ?: "下载失败，请检查网络后重试"
+                            }
+                            downloading = false
+                        }
+                    }
+                },
+            ) {
+                Text(
+                    when {
+                        downloading -> "下载中…"
+                        readyApk != null -> "立即安装"
+                        else -> "立即更新"
+                    }
+                )
+            }
+        },
+        dismissButton = {
+            Row {
+                if (!downloading) {
+                    TextButton(onClick = onIgnore) { Text("忽略此版") }
+                    TextButton(onClick = onDismiss) { Text("稍后再说") }
+                }
+            }
+        },
+    )
 }
 
 @Composable

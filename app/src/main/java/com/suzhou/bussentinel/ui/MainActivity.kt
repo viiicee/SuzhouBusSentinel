@@ -37,6 +37,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.*
 import com.suzhou.bussentinel.R
+import com.suzhou.bussentinel.data.AppReleaseInfo
+import com.suzhou.bussentinel.data.AppUpdateChecker
 import com.suzhou.bussentinel.data.local.UserPrefs
 import com.suzhou.bussentinel.graph
 import com.suzhou.bussentinel.overlay.FloatingPillController
@@ -199,6 +201,7 @@ class MainActivity : ComponentActivity() {
             if (model.page != Page.HOME) snack.currentSnackbarData?.dismiss()
         }
         LaunchedEffect(Unit) {
+            model.checkUpdateOnStartup(AppUpdateChecker.currentVersionName(this@MainActivity))
             model.notices.receiveAsFlow().collectLatest { snack.showSnackbar(it) }
         }
         BackHandler(enabled = model.page != Page.HOME, onBack = model::back)
@@ -245,6 +248,14 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+        model.availableUpdate?.let { info ->
+            StartupUpdateDialog(
+                info = info,
+                onDismiss = model::dismissUpdateDialog,
+                onIgnore = { model.ignoreUpdateVersion(info.versionName) },
+                onNotice = { model.notices.trySend(it) },
+            )
         }
     }
 

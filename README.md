@@ -6,7 +6,7 @@ Android 10 及以上可用的原生 Kotlin 公交通勤提醒工具。选定上�
 
 ## 安装与首次使用
 
-1. 在 [GitHub Releases](https://github.com/viiicee/SuzhouBusSentinel/releases/latest) 或本机交付目录 `dist` 选择 **SuzhouBusSentinel-1.14.0-release.apk**，复制到手机后打开安装。首次安装可能需要允许文件管理器安装应用。Debug 版供开发调试使用。
+1. 在 [GitHub Releases](https://github.com/viiicee/SuzhouBusSentinel/releases/latest) 或本机交付目录 `dist` 选择 **SuzhouBusSentinel-1.15.0-release.apk**，复制到手机后打开安装。首次安装可能需要允许文件管理器安装应用。Debug 版供开发调试使用。
 2. 点首页右上角「使用教程」查看上手步骤，也可以直接点「权限」，依次检查通知、电池优化和悬浮窗。国产系统请同时检查应用管理里的自启动、后台弹出界面、锁屏通知和后台耗电设置。
 3. 点击「添加盯车订阅」，输入站名，根据道路、方向和站点编号选站，再按终点站、运营时段及两班车的实时预览确认线路。
 4. 设置监控时间、星期、步行分钟数和提醒条件，保存后点击「立即临时盯车」即可试用 30 分钟。开启自动盯车后，系统按订阅时间安排后台任务，可能延迟。保存时已进入有效时段的订阅会立即补查。
